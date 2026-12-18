@@ -498,7 +498,7 @@ async function initDatabase() {
     // Local mode: sql.js + file persistence (as before)
     const initSqlJs = require('sql.js');
     const fs = require('fs');
-    const DB_PATH = path.join(__dirname, 'cnh_service.db');
+    const DB_PATH = localDbPath();
     const SQL = await initSqlJs();
 
     if (fs.existsSync(DB_PATH)) {
@@ -560,16 +560,23 @@ async function runSql(sql, params = []) {
 }
 
 // ── Persistence (local mode only; Turso persists server-side) ──
+// DB_PATH permet d'isoler les tests dans une base temporaire.
+function localDbPath() {
+  return process.env.DB_PATH || path.join(__dirname, 'cnh_service.db');
+}
+
 function saveDatabase() {
   if (usingTurso() || !db) return;
   const fs = require('fs');
   const data = db.export();
-  fs.writeFileSync(path.join(__dirname, 'cnh_service.db'), Buffer.from(data));
+  fs.writeFileSync(localDbPath(), Buffer.from(data));
 }
 
 if (!usingTurso()) {
-  // Auto-save every 30 seconds (local mode)
-  setInterval(saveDatabase, 30000);
+  // Auto-save every 30 seconds (local mode). unref() : ne garde pas le processus en vie
+  // (npm test / scripts doivent pouvoir se terminer normalement).
+  const autosaveTimer = setInterval(saveDatabase, 30000);
+  if (autosaveTimer.unref) autosaveTimer.unref();
 
   // Save on exit (local mode)
   process.on('exit', saveDatabase);

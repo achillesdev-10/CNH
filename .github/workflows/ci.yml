@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, fix/**]
+    branches: [main, fix/**, feature/**]
   pull_request:
-    branches: [main]
+    branches: [main, feature/**]
 
 jobs:
   test:
@@ -33,8 +33,12 @@ jobs:
       
       - name: Check for secrets in code
         run: |
-          if grep -r "TURSO_AUTH_TOKEN\|cnh2026\|eyJ" --include="*.js" --include="*.json" --include="*.html" . | grep -v node_modules | grep -v ".git"; then
-            echo "❌ Potential secrets found in code!"
+          if git ls-files | grep -qE '(^|/)\.env$'; then
+            echo "❌ .env file is tracked in git"
+            exit 1
+          fi
+          if grep -rnE '(eyJ[A-Za-z0-9_-]{20,}|re_[A-Za-z0-9_]{20,}|xkeysib-[A-Za-z0-9_-]{20,}|github_pat_[A-Za-z0-9_]{20,}|ghp_[A-Za-z0-9]{20,})' --include="*.js" --include="*.json" --include="*.html" . | grep -v node_modules | grep -v ".git"; then
+            echo "❌ Potential secret found in code!"
             exit 1
           fi
           echo "✅ No secrets detected in code"
@@ -57,6 +61,8 @@ jobs:
           node --check scripts/backup-db.js
           node --check scripts/purge-old-data.js
           node --check mailer.js
+          node --check public/sw.js
+          node --check test/audit.test.js
       
       - name: Validate JSON files
         run: |

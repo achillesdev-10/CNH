@@ -347,6 +347,9 @@ app.post('/api/reservations', publicPostLimiter, asyncHandler(async (req, res) =
   // est convenu avec le client lors de l'établissement du devis.
   const timeSlots = await getTimeSlots();
   if (time && !timeSlots.includes(time)) return res.status(400).json({ error: 'Heure invalide' });
+  // La prestation doit exister dans la grille active et être réservable en ligne
+  const serviceRow = await queryOne("SELECT name FROM pricing WHERE active = 1 AND bookable = 1 AND category IN ('service','package') AND name = ?", [service]);
+  if (!serviceRow) return res.status(400).json({ error: 'Service invalide' });
   const isQuoteService = await isQuoteServiceName(service);
   if (!time && !isQuoteService) return res.status(400).json({ error: 'Heure requise' });
   // Validate vehicle_type against active pricing

@@ -34,9 +34,12 @@ npm start
 │   └── audit.test.js  # Tests sécurité & conformité (npm test)
 ├── cnh_service.db     # Base de données locale (auto-générée, hors Vercel)
 ├── public/
-│   ├── index.html     # Site principal
+│   ├── index.html     # Site principal (hero avec vidéo réelle de fond)
 │   ├── reservation.html  # Page de réservation avec calendrier
-│   ├── admin.html     # Dashboard admin protégé
+│   ├── admin.html     # Dashboard admin protégé (réservations, laveurs, tarifs…)
+│   ├── laveur.html    # Espace laveur mobile (missions, carte, partage GPS)
+│   ├── suivi.html     # Suivi client par lien sécurisé (/suivi/<jeton>)
+│   ├── videos/        # Vidéo du hero (MP4 sans son) + poster
 │   ├── install.html   # Page installation PWA
 │   ├── offline.html   # Page hors connexion
 │   ├── confidentialite.html # Politique de confidentialité (Loi 25)
@@ -72,6 +75,16 @@ npm start
 > Turso (définissez `TURSO_DATABASE_URL` et `TURSO_AUTH_TOKEN`), et invalide les
 > sessions existantes de l'utilisateur après le changement.
 
+## 👷 Laveurs & suivi GPS
+
+- Les comptes **laveurs** se créent dans l'admin, onglet **Laveurs** (nom, utilisateur, mot de passe ≥ 8 caractères, email/téléphone optionnels).
+- Un laveur se connecte sur `/laveur` (page mobile, `noindex`). Il ne voit que les missions qui lui sont assignées dans l'onglet **Réservations** de l'admin.
+- Statuts de mission : `assigned` → `accepted` → `en_route` → `arrived` → `completed`.
+- Le laveur peut ouvrir une carte Leaflet/OpenStreetMap de la mission et partager sa position **après acceptation**. Le partage et les coordonnées sont arrêtés dès le signal d'arrivée ou de fin de mission.
+- Chaque réservation porte un **jeton de suivi** aléatoire (48 caractères hex). Le lien `/suivi/<jeton>` (copiable depuis l'admin ou l'espace laveur) affiche au client le statut, l'adresse et la position du laveur, sans ses données privées (nom, email, téléphone, notes, prix).
+- La destination est géocodée avec **Nominatim (OpenStreetMap)** puis mise en cache (`dest_lat`/`dest_lng`). Pour désactiver le géocodage (tests, mode hors ligne) : `GEOCODING_DISABLED=1`. Les adresses sont envoyées à OpenStreetMap ; à mentionner dans la politique de confidentialité.
+- Les coordonnées GPS (`dest_lat`, `dest_lng`, `washer_lat`, `washer_lng`, `washer_location_at`) sont purgées par `npm run purge` (option `coordinates`, incluse par défaut) pour les missions passées ou clôturées.
+
 ## 💰 Tarifs
 
 Tous les montants affichés sur le site (services à l'unité, forfaits, options et
@@ -98,9 +111,31 @@ changent ensuite.
 ### Auth
 | Méthode | Route | Description |
 |---------|-------|-------------|
-| POST | `/api/auth/login` | Connexion admin |
+| POST | `/api/auth/login` | Connexion admin ou laveur (renvoie `role`: `admin` ou `washer`) |
 | POST | `/api/auth/logout` | Déconnexion |
-| GET | `/api/auth/verify` | Vérifier le token |
+| GET | `/api/auth/verify` | Vérifier le token (`valid`, `role`, `name`) |
+
+### Laveurs (admin)
+| Méthode | Route | Description |
+|---------|-------|-------------|
+| GET | `/api/washers` | Lister les laveurs (sans hash de mot de passe) |
+| POST | `/api/washers` | Créer un laveur |
+| PATCH | `/api/washers/:id` | Modifier profil, statut actif ou réinitialiser le mot de passe |
+| DELETE | `/api/washers/:id` | Supprimer et désassigner ses missions |
+
+### Espace laveur (rôle `washer`)
+| Méthode | Route | Description |
+|---------|-------|-------------|
+| GET | `/api/washer/missions` | Missions assignées au laveur connecté |
+| PATCH | `/api/washer/missions/:id` | Changer le statut de mission (`accepted`, `en_route`, `arrived`, `completed`) |
+| GET | `/api/washer/missions/:id/map` | Destination géocodée, position live, jeton de suivi |
+| PATCH | `/api/washer/missions/:id/location` | Partager la position (accepté/en route seulement) |
+
+### Suivi client (public, sans compte)
+| Méthode | Route | Description |
+|---------|-------|-------------|
+| GET | `/api/tracking/:token` | Statut, adresse, position live du laveur (sans données privées) |
+| GET | `/suivi/:token` | Page mobile de suivi par lien sécurisé |
 
 ### Contacts
 | Méthode | Route | Description |
@@ -116,7 +151,7 @@ changent ensuite.
 | POST | `/api/reservations` | Créer une réservation |
 | GET | `/api/reservations` | Lister les réservations (admin) |
 | GET | `/api/reservations/export.csv` | Export CSV de toutes les réservations, extras et total inclus (admin, filtre `status` optionnel) |
-| PATCH | `/api/reservations/:id` | Modifier le statut |
+| PATCH | `/api/reservations/:id` | Modifier le statut et/ou assigner un laveur (`washer_id`, `null` pour désassigner) |
 | DELETE | `/api/reservations/:id` | Supprimer |
 
 ### Stats & Settings
@@ -161,7 +196,10 @@ Tables :
 - `stats` — Statistiques de visite
 - `pricing` — Grille tarifaire : services à l'unité, forfaits, types de véhicule (suppléments) et options/extras (éditable depuis l'admin)
 - `testimonials` — Témoignages clients (modérés)
-- `sessions` — Tokens de session admin (persistants)
+- `sessions` — Tokens de session (colonne `role` : `admin` ou `washer`)
+- `washers` — Comptes laveurs (mot de passe bcrypt, actif/inactif)
+
+Colonnes ajoutées à `reservations` : `washer_id`, `mission_status`, `tracking_token`, `dest_lat`, `dest_lng`, `washer_lat`, `washer_lng`, `washer_location_at`. Les migrations sont additives (aucune perte de données).
 
 ## 🌐 Déploiement (VPS Linux + PM2 + Nginx)
 
@@ -229,11 +267,11 @@ Conseils :
 
 ### 6. Tests & Purge (Loi 25)
 
-**Tests unitaires** (sécurité, validation, XSS, consentement, CSP, etc.) :
+**Tests unitaires** (sécurité, validation, XSS, consentement, rôles, GPS, CSP, etc.) :
 ```bash
 npm test
 ```
-Nécessite `ADMIN_INITIAL_PASSWORD` (>=12 chars) défini dans l'environnement.
+La suite utilise une base SQLite temporaire isolée (`DB_PATH`) et n'écrit jamais dans `cnh_service.db`.
 
 **Purge des données anciennes** (Loi 25, rétention paramétrable) :
 ```bash
@@ -248,6 +286,9 @@ npm run purge -- --months 24 --execute
 
 # Tables spécifiques
 npm run purge -- --tables contacts,reservations --execute
+
+# Coordonnées GPS uniquement (missions passées ou clôturées)
+npm run purge -- --tables coordinates --execute
 ```
 
 ### 7. Vérifications finales
