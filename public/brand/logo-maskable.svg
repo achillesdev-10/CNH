@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="CNH Service">
+  <defs>
+    <linearGradient id="cnhMaskGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0ea5e9"/>
+      <stop offset="55%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#075985"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" fill="url(#cnhMaskGrad)"/>
+  <path d="M0 100 C26 88 44 108 64 100 C84 92 102 80 128 92 L128 128 L0 128 Z" fill="#ffffff" opacity=".12"/>
+  <path d="M101 24 C95 33 91 38 91 43 A10 10 0 0 0 111 43 C111 38 107 33 101 24 Z" fill="#e0f2fe"/>
+  <circle cx="98" cy="45" r="2.6" fill="#ffffff" opacity=".9"/>
+  <text x="64" y="86" text-anchor="middle" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="34" letter-spacing="-1.5" fill="#ffffff">CNH</text>
+  <path d="M36 98 C46 93 54 103 64 98 C74 93 82 103 92 98" fill="none" stroke="#bae6fd" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+</svg>

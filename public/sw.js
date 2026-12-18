@@ -6,7 +6,7 @@
  *  - /api/*, /admin/*, requêtes non-GET, requêtes cross-origin de données : JAMAIS
  *    mises en cache (réservations, admin, sessions, stats restent en direct)
  * ════════════════════════════════════════════════════════════ */
-var CACHE_NAME = 'cnh-static-v7';
+var CACHE_NAME = 'cnh-static-v8';
 var OFFLINE_URL = '/offline.html';
 
 // Assets pré-cachés au démarrage : uniquement du statique sans risque.
@@ -17,7 +17,9 @@ var PRECACHE_URLS = [
   '/icons/icon-512.png',
   '/icons/icon-192-maskable.png',
   '/icons/icon-512-maskable.png',
-  '/icons/apple-touch-icon.png'
+  '/icons/apple-touch-icon.png',
+  '/favicon.ico',
+  '/js/consent.js'
 ];
 
 // Installation : pré-cache du minimum vital, ne bloque pas si un fichier manque.

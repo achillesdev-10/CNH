@@ -3,14 +3,31 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Réservation | CNH Service - Lavage Auto à Domicile</title>
-    <meta name="description" content="Réservez votre lavage auto à domicile avec CNH Service sur la Rive-Sud de Montréal. Choisissez votre forfait, date et créneau horaire en quelques clics.">
+    <title>Réserver un lavage auto à domicile | CNH Service</title>
+    <meta name="description" content="Réservez votre lavage auto à domicile en ligne : choisissez la prestation, la date et le créneau. Grand Montréal et Rive-Sud. Confirmation rapide.">
+    <meta name="robots" content="index, follow">
     <meta name="theme-color" content="#0f172a">
     <link rel="canonical" href="https://cnhservices.ca/reservation">
+    <meta property="og:site_name" content="CNH Service">
+    <meta property="og:locale" content="fr_CA">
+    <meta property="og:title" content="Réserver un lavage auto à domicile | CNH Service">
+    <meta property="og:description" content="Choisissez votre prestation, la date et le créneau. Lavage auto à domicile dans le Grand Montréal et la Rive-Sud.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://cnhservices.ca/reservation">
+    <meta property="og:image" content="https://cnhservices.ca/og-image.jpg">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="CNH Service — lavage auto à domicile dans le Grand Montréal et la Rive-Sud">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Réserver un lavage auto à domicile | CNH Service">
+    <meta name="twitter:description" content="Choisissez votre prestation, la date et le créneau. Lavage auto à domicile dans le Grand Montréal et la Rive-Sud.">
+    <meta name="twitter:image" content="https://cnhservices.ca/og-image.jpg">
     <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
-    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -26,7 +43,7 @@
         html,body{max-width:100%;overflow-x:clip}
         html{scroll-behavior:smooth}
         body{font-family:'Inter',sans-serif;font-size:16px;line-height:1.6;color:#1e293b;background:linear-gradient(180deg,#f0f9ff 0%,#f8fafc 30%,#f1f5f9 100%);min-height:100vh;padding-bottom:env(safe-area-inset-bottom,0px)}
-        :root{--blue:#0ea5e9;--blue-dark:#0284c7;--blue-deeper:#0369a1;--blue-light:#e0f2fe;--navy:#0f172a;--slate:#1e293b;--gray-100:#f1f5f9;--gray-200:#e2e8f0;--gray-300:#cbd5e1;--gray-400:#94a3b8;--gray-500:#64748b;--white:#fff;--green:#10b981;--green-dark:#059669;--red:#ef4444;--amber:#f59e0b;--shadow-sm:0 1px 3px rgba(0,0,0,.06);--shadow-md:0 4px 16px rgba(0,0,0,.08);--shadow-lg:0 10px 30px rgba(0,0,0,.1);--shadow-xl:0 20px 50px rgba(0,0,0,.12);--radius:12px;--radius-lg:16px;--transition:.3s cubic-bezier(.4,0,.2,1)}
+        :root{--blue:#0369a1;--blue-dark:#075985;--blue-deeper:#0c4a6e;--blue-bright:#38bdf8;--blue-light:#e0f2fe;--navy:#0f172a;--slate:#1e293b;--gray-100:#f1f5f9;--gray-200:#e2e8f0;--gray-300:#cbd5e1;--gray-400:#64748b;--gray-500:#475569;--white:#fff;--green:#047857;--green-dark:#065f46;--red:#dc2626;--amber:#b45309;--shadow-sm:0 1px 3px rgba(0,0,0,.06);--shadow-md:0 4px 16px rgba(0,0,0,.08);--shadow-lg:0 10px 30px rgba(0,0,0,.1);--shadow-xl:0 20px 50px rgba(0,0,0,.12);--radius:12px;--radius-lg:16px;--transition:.3s cubic-bezier(.4,0,.2,1)}
 
         .container{width:100%;max-width:880px;margin:0 auto;padding:0 16px}
         h1,h2,h3{font-weight:700;line-height:1.2}
@@ -199,14 +216,8 @@
 <body>
     <div class="top-bar" id="topBar">
         <div class="container">
-            <a href="/" class="logo-svg">
-                <svg class="logo-icon" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <rect width="48" height="48" rx="14" fill="url(#logoGrad)"/>
-                    <path d="M12 32V16h4v12h8v4H12z" fill="white"/>
-                    <path d="M26 32V16l10 8-10 8z" fill="white" opacity=".85"/>
-                    <circle cx="36" cy="14" r="3" fill="#38bdf8"/>
-                    <defs><linearGradient id="logoGrad" x1="0" y1="0" x2="48" y2="48"><stop stop-color="#0ea5e9"/><stop offset="1" stop-color="#0369a1"/></linearGradient></defs>
-                </svg>
+            <a href="/" class="logo-svg" aria-label="CNH Service — accueil">
+                <img class="logo-icon" src="/icons/icon.svg" alt="" width="38" height="38">
                 <div class="logo-text">CNH Service<span>Lavage Auto à Domicile</span></div>
             </a>
             <a href="/" class="back-link"><i class="fas fa-arrow-left"></i> Retour au site</a>
@@ -847,5 +858,6 @@
     renderCalendar();
     loadPricing();
     </script>
+    <script src="/js/consent.js" defer></script>
 </body>
 </html>

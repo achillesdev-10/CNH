@@ -1,55 +1,82 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr-CA">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Conditions d'utilisation | CNH Service</title>
-    <meta name="description" content="Conditions d'utilisation de CNH Service - Lavage Auto à Domicile. Annulation, paiement, zone de service, responsabilité.">
+    <meta name="description" content="Conditions d'utilisation de CNH Service : réservation, annulation, paiement, zone de service, responsabilités et utilisation du site de lavage auto à domicile.">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://cnhservices.ca/conditions">
+    <meta property="og:site_name" content="CNH Service">
+    <meta property="og:locale" content="fr_CA">
     <meta property="og:title" content="Conditions d'utilisation | CNH Service">
-    <meta property="og:description" content="Conditions d'utilisation de CNH Service - Annulation, paiement, zone de service, responsabilité.">
+    <meta property="og:description" content="Réservation, annulation, paiement, zone de service et responsabilités pour les services de lavage auto à domicile.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://cnhservices.ca/conditions">
+    <meta property="og:image" content="https://cnhservices.ca/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="CNH Service — lavage auto à domicile dans le Grand Montréal et la Rive-Sud">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Conditions d'utilisation | CNH Service">
+    <meta name="twitter:description" content="Réservation, annulation, paiement, zone de service et responsabilités pour les services de lavage auto à domicile.">
+    <meta name="twitter:image" content="https://cnhservices.ca/og-image.jpg">
     <meta name="theme-color" content="#0f172a">
     <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
         *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
         html,body{max-width:100%;overflow-x:clip}
-        body{font-family:'Inter',sans-serif;font-size:16px;line-height:1.7;color:#1e293b;background:#f8fafc}
-        .container{width:100%;max-width:800px;margin:0 auto;padding:0 20px}
-        .legal-header{padding:60px 0 40px;text-align:center;background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff}
-        .legal-header h1{font-size:clamp(1.8rem,4vw,2.5rem);font-weight:900;margin-bottom:12px}
-        .legal-header p{opacity:.85;font-size:1.1rem}
-        .legal-content{padding:40px 0 60px}
-        .legal-section{margin-bottom:40px;padding-bottom:30px;border-bottom:1px solid #e2e8f0}
-        .legal-section:last-child{border-bottom:none}
-        .legal-section h2{font-size:1.4rem;font-weight:800;color:#0f172a;margin-bottom:16px;display:flex;align-items:center;gap:10px}
-        .legal-section h2::before{content:'';width:8px;height:8px;border-radius:50%;background:#0ea5e9;flex-shrink:0}
-        .legal-section h3{font-size:1.1rem;font-weight:700;color:#1e293b;margin:24px 0 12px}
-        .legal-section p{margin-bottom:14px;color:#334155}
-        .legal-section ul{margin:12px 0 12px 24px}
-        .legal-section li{margin-bottom:8px;color:#334155}
-        .legal-section a{color:#0ea5e9;text-decoration:none}
-        .legal-section a:hover{text-decoration:underline}
-        .highlight-box{background:#f0f9ff;border-left:4px solid #0ea5e9;padding:20px;margin:20px 0;border-radius:0 12px 12px 0}
-        .highlight-box strong{color:#0369a1}
-        .back-link{display:inline-flex;align-items:center;gap:8px;color:#0ea5e9;font-weight:600;margin-bottom:24px;text-decoration:none}
+        body{font-family:'Inter',system-ui,sans-serif;font-size:16px;line-height:1.7;color:#1e293b;background:#f8fafc}
+        a{color:#0369a1}
+        a:focus-visible,button:focus-visible{outline:3px solid #0369a1;outline-offset:2px}
+        .container{width:100%;max-width:860px;margin:0 auto;padding:0 20px}
+        .top-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:20px 0 6px}
+        .logo{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:#0f172a;font-weight:800;font-size:1.1rem;line-height:1.1}
+        .logo img{width:44px;height:44px;display:block}
+        .logo span{display:block;font-size:.62rem;font-weight:600;color:#475569;letter-spacing:.8px;text-transform:uppercase}
+        .back-link{display:inline-flex;align-items:center;gap:8px;color:#0369a1;font-weight:600;text-decoration:none;font-size:.9rem}
         .back-link:hover{text-decoration:underline}
-        @media(max-width:600px){.legal-header{padding:40px 0 30px}.legal-content{padding:24px 0 40px}}
+        .legal-header{padding:32px 0 34px;text-align:center;background:linear-gradient(135deg,#0f172a,#0c2c47 55%,#075985);color:#fff;border-radius:20px;margin:14px 0 32px}
+        .legal-header h1{font-size:clamp(1.7rem,4vw,2.4rem);font-weight:900;margin-bottom:10px;padding:0 16px}
+        .legal-header p{color:#e2e8f0;font-size:1rem}
+        .legal-content{padding:0 0 48px}
+        .legal-section{margin-bottom:36px;padding-bottom:28px;border-bottom:1px solid #e2e8f0}
+        .legal-section:last-child{border-bottom:none}
+        .legal-section h2{font-size:1.35rem;font-weight:800;color:#0f172a;margin-bottom:14px;display:flex;align-items:flex-start;gap:10px}
+        .legal-section h2::before{content:'';width:8px;height:8px;border-radius:50%;background:#0369a1;flex-shrink:0;margin-top:.55em}
+        .legal-section p{margin-bottom:14px;color:#334155}
+        .legal-section ul,.legal-section ol{margin:12px 0 14px 24px}
+        .legal-section li{margin-bottom:8px;color:#334155}
+        .legal-section a{color:#0369a1;text-decoration:underline;text-underline-offset:2px}
+        .highlight-box{background:#f0f9ff;border-left:4px solid #0369a1;padding:18px 20px;margin:18px 0;border-radius:0 12px 12px 0}
+        .highlight-box strong{color:#075985}
+        .legal-footer{border-top:1px solid #e2e8f0;padding:22px 0 36px;text-align:center;font-size:.85rem;color:#475569}
+        .legal-footer a,.legal-footer .link-btn{color:#0369a1;font-weight:600;text-decoration:none}
+        .legal-footer a:hover,.legal-footer .link-btn:hover{text-decoration:underline}
+        .link-btn{background:none;border:none;padding:0;font:inherit;cursor:pointer}
+        @media(max-width:600px){.legal-header{border-radius:14px;padding:26px 0}.legal-content{padding-bottom:32px}.container{padding:0 16px}}
     </style>
 </head>
 <body>
     <div class="container">
-        <a href="/" class="back-link"><i class="fas fa-arrow-left"></i> Retour à l'accueil</a>
-        
+        <nav class="top-nav" aria-label="Navigation">
+            <a href="/" class="logo" aria-label="CNH Service — accueil">
+                <img src="/icons/icon.svg" alt="" width="44" height="44">
+                <div>CNH Service<span>Lavage Auto à Domicile</span></div>
+            </a>
+            <a href="/" class="back-link">← Retour à l'accueil</a>
+        </nav>
+
         <header class="legal-header">
             <h1>Conditions d'utilisation</h1>
-            <p>Dernière mise à jour : <span id="updateDate"></span></p>
+            <p>Dernière mise à jour : 18 décembre 2026</p>
         </header>
 
         <main class="legal-content">
@@ -81,21 +108,22 @@
                     <li>Un créneau horaire vous est proposé selon les disponibilités.</li>
                     <li>La réservation est <strong>confirmée par courriel ou SMS</strong> après vérification.</li>
                     <li>Pour les prestations « Sur devis » (flotte, véhicules spéciaux), le prix et l'horaire sont convenus après évaluation.</li>
+                    <li>Vous devez fournir des renseignements exacts et à jour (nom, téléphone, courriel, adresse).</li>
                 </ul>
             </section>
 
             <section class="legal-section">
                 <h2>5. Annulation et report</h2>
                 <div class="highlight-box">
-                    <strong>Gratuit :</strong> Plus de 24 h avant le rendez-vous.<br>
-                    <strong>50 % du montant estimé :</strong> Entre 2 h et 24 h avant.<br>
-                    <strong>100 % du montant estimé :</strong> Moins de 2 h avant ou absence du client.
+                    <strong>Gratuit :</strong> plus de 24 h avant le rendez-vous.<br>
+                    <strong>50 % du montant estimé :</strong> entre 2 h et 24 h avant.<br>
+                    <strong>100 % du montant estimé :</strong> moins de 2 h avant ou absence du client.
                 </div>
                 <p>Pour annuler ou reporter : répondez au courriel/SMS de confirmation ou appelez le <a href="tel:+14502302509">+1 450 230 2509</a>.</p>
             </section>
 
             <section class="legal-section">
-                <h2>6. Tarifs et paiement</h2>
+                <h2>6. Prix et paiement</h2>
                 <ul>
                     <li>Les tarifs affichés sur le site (forfaits, options, suppléments véhicule) sont en <strong>dollars canadiens (CAD)</strong>, taxes en sus (TPS/TVQ).</li>
                     <li>Le paiement s'effectue <strong>à la fin de la prestation</strong>, après inspection du véhicule par le client.</li>
@@ -118,52 +146,69 @@
                 <h2>8. Responsabilité de CNH Service</h2>
                 <ul>
                     <li>Nous utilisons des produits et techniques adaptés à chaque surface.</li>
-                    <li>Notre responsabilité se limite au <strong>remboursement ou reprise de la prestation</strong> en cas de défaut avéré.</li>
+                    <li>Notre responsabilité se limite au <strong>remboursement ou à la reprise de la prestation</strong> en cas de défaut avéré.</li>
                     <li>Exclusions : dommages préexistants, usure normale, objets personnels dans le véhicule, forces majeures (intempéries, panne matériel).</li>
                     <li>Assurance responsabilité civile professionnelle en vigueur.</li>
                 </ul>
             </section>
 
             <section class="legal-section">
-                <h2>9. Propriété intellectuelle</h2>
+                <h2>9. Utilisation du site et disponibilité</h2>
+                <p>Le site est fourni à titre informatif et pour la prise de rendez-vous. Nous faisons notre possible pour qu'il soit disponible et à jour, sans garantir une disponibilité continue ni l'absence d'erreurs. Les prix, services et disponibilités peuvent changer sans préavis ; la réservation confirmée fait foi.</p>
+                <p>Vous vous engagez à ne pas perturber le fonctionnement du site, à ne pas envoyer de contenu illégal ou frauduleux et à ne pas utiliser les formulaires pour des messages non sollicités.</p>
+            </section>
+
+            <section class="legal-section">
+                <h2>10. Liens externes</h2>
+                <p>Le site peut contenir des liens vers des services tiers (Facebook, WhatsApp, Google Maps, OpenStreetMap, etc.). CNH Service n'est pas responsable du contenu ni des pratiques de confidentialité de ces tiers.</p>
+            </section>
+
+            <section class="legal-section">
+                <h2>11. Propriété intellectuelle</h2>
                 <p>Le contenu du site (textes, images, logo, code) est la propriété de CNH Service ou utilisé sous licence. Toute reproduction non autorisée est interdite.</p>
             </section>
 
             <section class="legal-section">
-                <h2>10. Données personnelles</h2>
-                <p>Le traitement de vos données est régi par notre <a href="/confidentialite">Politique de confidentialité</a> (conforme Loi 25). En nous confiant vos données, vous acceptez ce traitement.</p>
+                <h2>12. Données personnelles et témoins</h2>
+                <p>Le traitement de vos données et l'utilisation des témoins sont régis par notre <a href="/confidentialite">Politique de confidentialité</a> (conforme Loi 25). En nous confiant vos données, vous acceptez ce traitement. Vous pouvez gérer votre consentement à la mesure d'audience avec le bouton « Gérer les témoins ».</p>
             </section>
 
             <section class="legal-section">
-                <h2>11. Force majeure</h2>
+                <h2>13. Âge et capacité</h2>
+                <p>Vous devez avoir au moins 18 ans et la capacité juridique de conclure une entente pour réserver un service. Si vous réservez pour une autre personne, vous confirmez être autorisé à le faire.</p>
+            </section>
+
+            <section class="legal-section">
+                <h2>14. Force majeure</h2>
                 <p>CNH Service n'est pas responsable des retards ou annulations dus à des événements indépendants de sa volonté : intempéries extrêmes, accidents, pannes, restrictions gouvernementales, etc. Le client est informé au plus vite et un nouveau créneau est proposé.</p>
             </section>
 
             <section class="legal-section">
-                <h2>12. Droit applicable et litiges</h2>
+                <h2>15. Droit applicable et litiges</h2>
                 <p>Les présentes conditions sont régies par le <strong>droit du Québec</strong> et les lois canadiennes applicables. Tout litige sera porté devant les tribunaux compétents du district judiciaire de Montréal.</p>
             </section>
 
             <section class="legal-section">
-                <h2>13. Modifications</h2>
+                <h2>16. Modifications</h2>
                 <p>CNH Service se réserve le droit de modifier ces conditions à tout moment. La version en ligne (cette page) fait foi. Les clients sont informés des changements significatifs par courriel.</p>
             </section>
 
             <section class="legal-section">
-                <h2>14. Contact</h2>
+                <h2>17. Contact</h2>
                 <p>Pour toute question sur ces conditions :</p>
                 <div class="highlight-box">
                     <strong>CNH Service</strong><br>
-                    📧 <a href="mailto:cnh4314@gmail.com">cnh4314@gmail.com</a><br>
-                    📞 <a href="tel:+14502302509">+1 450 230 2509</a><br>
-                    🌐 <a href="https://cnhservices.ca">cnhservices.ca</a>
+                    Email : <a href="mailto:cnh4314@gmail.com">cnh4314@gmail.com</a><br>
+                    Téléphone : <a href="tel:+14502302509">+1 450 230 2509</a><br>
+                    Site : <a href="https://cnhservices.ca">cnhservices.ca</a>
                 </div>
             </section>
         </main>
-    </div>
 
-    <script>
-        document.getElementById('updateDate').textContent = new Date().toLocaleDateString('fr-CA', {year:'numeric',month:'long',day:'numeric'});
-    </script>
+        <footer class="legal-footer">
+            <p>© 2026 CNH Service • <a href="/">Accueil</a> • <a href="/reservation">Réserver</a> • <a href="/confidentialite">Politique de confidentialité</a> • <button type="button" class="link-btn" data-consent-open>Gérer les témoins</button></p>
+        </footer>
+    </div>
+    <script src="/js/consent.js" defer></script>
 </body>
 </html>

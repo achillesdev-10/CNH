@@ -8,6 +8,7 @@
     <meta name="theme-color" content="#0f172a">
     <link rel="canonical" href="https://cnhservices.ca/admin">
     <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -24,7 +25,7 @@
         *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
         html,body{max-width:100%;overflow-x:clip}
         body{font-family:'Inter',sans-serif;font-size:16px;line-height:1.6;color:#1e293b;background:#f0f4f8;min-height:100vh;padding-bottom:env(safe-area-inset-bottom,0px)}
-        :root{--blue:#0ea5e9;--blue-dark:#0284c7;--blue-deeper:#0369a1;--blue-light:#e0f2fe;--navy:#0f172a;--slate:#1e293b;--gray-100:#f1f5f9;--gray-200:#e2e8f0;--gray-300:#cbd5e1;--gray-400:#94a3b8;--gray-500:#64748b;--white:#fff;--green:#10b981;--green-dark:#059669;--red:#ef4444;--amber:#f59e0b;--shadow-sm:0 1px 4px rgba(0,0,0,.05);--shadow-md:0 4px 16px rgba(0,0,0,.08);--shadow-lg:0 10px 30px rgba(0,0,0,.1);--radius:12px;--radius-lg:16px;--transition:.3s cubic-bezier(.4,0,.2,1)}
+        :root{--blue:#0369a1;--blue-dark:#075985;--blue-deeper:#0c4a6e;--blue-bright:#38bdf8;--blue-light:#e0f2fe;--navy:#0f172a;--slate:#1e293b;--gray-100:#f1f5f9;--gray-200:#e2e8f0;--gray-300:#cbd5e1;--gray-400:#64748b;--gray-500:#475569;--white:#fff;--green:#047857;--green-dark:#065f46;--red:#dc2626;--amber:#b45309;--shadow-sm:0 1px 4px rgba(0,0,0,.05);--shadow-md:0 4px 16px rgba(0,0,0,.08);--shadow-lg:0 10px 30px rgba(0,0,0,.1);--radius:12px;--radius-lg:16px;--transition:.3s cubic-bezier(.4,0,.2,1)}
 
         /* ── Logo ── */
         .logo-svg{display:flex;align-items:center;gap:10px;text-decoration:none}
@@ -209,14 +210,8 @@
     <!-- Login -->
     <div class="login-overlay" id="loginOverlay">
         <div class="login-card">
-            <a href="/" class="logo-svg" style="justify-content:center;margin-bottom:20px">
-                <svg class="logo-icon" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:48px;height:48px">
-                    <rect width="48" height="48" rx="14" fill="url(#logoGrad)"/>
-                    <path d="M12 32V16h4v12h8v4H12z" fill="white"/>
-                    <path d="M26 32V16l10 8-10 8z" fill="white" opacity=".85"/>
-                    <circle cx="36" cy="14" r="3" fill="#38bdf8"/>
-                    <defs><linearGradient id="logoGrad" x1="0" y1="0" x2="48" y2="48"><stop stop-color="#0ea5e9"/><stop offset="1" stop-color="#0369a1"/></linearGradient></defs>
-                </svg>
+            <a href="/" class="logo-svg" style="justify-content:center;margin-bottom:20px" aria-label="CNH Service — accueil">
+                <img class="logo-icon" src="/icons/icon.svg" alt="" width="48" height="48" style="width:48px;height:48px">
             </a>
             <h1>Administration</h1>
             <p>Connectez-vous pour gérer votre site.</p>
@@ -231,14 +226,8 @@
     <div class="admin-layout" id="adminLayout">
         <div class="topbar" id="topbar">
             <div class="topbar-left">
-                <a href="/" class="logo-svg">
-                    <svg class="logo-icon" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <rect width="48" height="48" rx="14" fill="url(#logoGrad2)"/>
-                        <path d="M12 32V16h4v12h8v4H12z" fill="white"/>
-                        <path d="M26 32V16l10 8-10 8z" fill="white" opacity=".85"/>
-                        <circle cx="36" cy="14" r="3" fill="#38bdf8"/>
-                        <defs><linearGradient id="logoGrad2" x1="0" y1="0" x2="48" y2="48"><stop stop-color="#0ea5e9"/><stop offset="1" stop-color="#0369a1"/></linearGradient></defs>
-                    </svg>
+                <a href="/" class="logo-svg" aria-label="CNH Service — accueil">
+                    <img class="logo-icon" src="/icons/icon.svg" alt="" width="36" height="36">
                     <div class="logo-text">CNH Admin<span>Tableau de bord</span></div>
                 </a>
             </div>

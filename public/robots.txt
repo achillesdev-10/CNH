@@ -1,11 +1,11 @@
-# robots.txt for CNH Service
+# robots.txt — CNH Service (https://cnhservices.ca)
 User-agent: *
+Allow: /
 Disallow: /admin
+Disallow: /laveur
+Disallow: /suivi
 Disallow: /api/
-Disallow: /install
 Disallow: /offline
-Disallow: /reservation
-Disallow: /#contact
 
 # Sitemap
 Sitemap: https://cnhservices.ca/sitemap.xml

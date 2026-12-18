@@ -51,7 +51,8 @@ app.use(helmet({
     }
   },
   crossOriginEmbedderPolicy: false,
-  referrerPolicy: { policy: 'strict-origin-when-cross-origin' }
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+  strictTransportSecurity: { maxAge: 15552000, includeSubDomains: true }
 }));
 
 // En-têtes de sécurité complémentaires (Helmet 8 ne fournit plus Permissions-Policy)
@@ -115,7 +116,18 @@ app.use('/icons', express.static(path.join(__dirname, 'public', 'icons'), {
   immutable: true
 }));
 
-app.use(express.static(path.join(__dirname, 'public')));
+// Cache des ressources statiques (HTML sans cache long pour publier les mises à jour)
+app.use(express.static(path.join(__dirname, 'public'), {
+  setHeaders(res, filePath) {
+    if (/\.(html|xml|txt|webmanifest)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'no-cache');
+    } else if (/\.(webp|jpe?g|png|svg|mp4|ico)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=2592000');
+    } else if (/\.(css|js)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+    }
+  }
+}));
 
 // ── Helpers ──
 function generateToken() { return crypto.randomBytes(32).toString('hex'); }
@@ -257,7 +269,12 @@ app.post('/api/contacts', publicPostLimiter, asyncHandler(async (req, res) => {
     return res.status(200).json({ success: true });
   }
   if (!name || !email || !phone || !service || !message) return res.status(400).json({ error: 'Tous les champs sont requis' });
+  if (typeof name !== 'string' || typeof email !== 'string' || typeof phone !== 'string' || typeof service !== 'string' || typeof message !== 'string') {
+    return res.status(400).json({ error: 'Types de données invalides' });
+  }
+  if (!name.trim() || !service.trim() || !message.trim()) return res.status(400).json({ error: 'Tous les champs sont requis' });
   if (!isValidEmail(email)) return res.status(400).json({ error: 'Email invalide' });
+  if (String(phone).replace(/\D/g, '').length < 10) return res.status(400).json({ error: 'Téléphone invalide' });
   // Validation lengths
   if (name.length > 80 || email.length > 120 || phone.length > 25 || service.length > 80 || message.length > 1000) {
     return res.status(400).json({ error: 'Données trop longues' });
@@ -327,7 +344,9 @@ app.post('/api/reservations', publicPostLimiter, asyncHandler(async (req, res) =
       typeof city !== 'string') {
     return res.status(400).json({ error: 'Types de données invalides' });
   }
+  if (!name.trim() || !address.trim() || !city.trim()) return res.status(400).json({ error: 'Tous les champs obligatoires sont requis' });
   if (!isValidEmail(email)) return res.status(400).json({ error: 'Email invalide' });
+  if (String(phone).replace(/\D/g, '').length < 10) return res.status(400).json({ error: 'Téléphone invalide' });
   // Validate lengths
   if (name.length > 80 || email.length > 120 || phone.length > 25 || vehicle_type.length > 80 ||
       service.length > 80 || address.length > 150 || city.length > 80 ||
@@ -1045,10 +1064,14 @@ app.use((req, res, next) => {
   const isVercel = host.includes('.vercel.app');
   const isWww = host.startsWith('www.');
   const targetHost = 'cnhservices.ca';
-  
-  if (isVercel || isWww) {
-    const newUrl = `https://${targetHost}${req.originalUrl}`;
-    return res.redirect(301, newUrl);
+
+  if (process.env.NODE_ENV === 'test') return next();
+  const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host);
+  const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  const forceHttps = !req.secure && (proto === 'http' || (!isLocal && process.env.NODE_ENV === 'production'));
+
+  if (!isLocal && (isVercel || isWww || forceHttps)) {
+    return res.redirect(301, `https://${targetHost}${req.originalUrl}`);
   }
   next();
 });
@@ -1072,6 +1095,14 @@ app.get('/offline', (req, res) => res.sendFile(path.join(__dirname, 'public', 'o
 
 // ── 404 JSON pour les routes API inconnues ──
 app.use('/api', (req, res) => res.status(404).json({ error: 'Route inconnue' }));
+
+// ── 404 personnalisée pour les pages inconnues ──
+app.use((req, res) => {
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    return res.status(404).sendFile(path.join(__dirname, 'public', '404.html'));
+  }
+  res.status(404).json({ error: 'Route inconnue' });
+});
 
 // ── Error handling ──
 app.use((err, req, res, next) => {

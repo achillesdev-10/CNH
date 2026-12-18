@@ -53,7 +53,29 @@
       "purpose": "maskable"
     }
   ],
-  "screenshots": [],
+  "screenshots": [
+    {
+      "src": "/screenshots/accueil-mobile.webp",
+      "sizes": "720x1280",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Accueil de CNH Service sur mobile"
+    },
+    {
+      "src": "/screenshots/reservation-mobile.webp",
+      "sizes": "720x1280",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Réservation d'un lavage sur mobile"
+    },
+    {
+      "src": "/screenshots/accueil-desktop.webp",
+      "sizes": "1280x720",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Accueil de CNH Service sur ordinateur"
+    }
+  ],
   "shortcuts": [
     {
       "name": "Réserver un lavage",
