@@ -15,11 +15,11 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="CNH Service">
-    <link rel="preload" as="style" href="/icons/sprite.svg">
     <script>document.documentElement.classList.add('js');</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     
     <style>
         *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
@@ -62,7 +62,8 @@
         .page-header p{color:var(--gray-500);font-size:1rem}
 
         /* ── Banner image ── */
-        .res-banner{position:relative;border-radius:20px;overflow:hidden;height:190px;margin:32px 0 2px;background:url('https://images.unsplash.com/photo-1689182358896-2514cd65dfff?w=1600&q=80') center/cover no-repeat;box-shadow:var(--shadow-lg);animation:fadeScale .5s ease .15s both}
+        .res-banner{position:relative;border-radius:20px;overflow:hidden;height:190px;margin:32px 0 2px;background:#0b3a5b;box-shadow:var(--shadow-lg);animation:fadeScale .5s ease .15s both}
+        .res-banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 48%}
         .res-banner::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,rgba(2,44,74,.78),rgba(2,44,74,.2) 62%,transparent)}
         .res-banner-content{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:24px 30px;color:var(--white)}
         .res-banner-content .tag{display:inline-flex;align-items:center;gap:8px;background:rgba(14,165,233,.92);padding:6px 14px;border-radius:20px;font-size:.74rem;font-weight:700;margin-bottom:12px;letter-spacing:.3px}
@@ -90,11 +91,19 @@
         .form-card h2{font-size:1.4rem;color:var(--slate);margin-bottom:4px}
         .form-card .subtitle{color:var(--gray-500);font-size:.9rem;margin-bottom:28px}
         .form-group{margin-bottom:20px}.form-group label{display:block;margin-bottom:6px;font-weight:600;font-size:.85rem;color:var(--slate)}
-        .form-group input,.form-group select,.form-group textarea{width:100%;padding:13px 16px;border:2px solid var(--gray-200);border-radius:12px;font-family:'Inter',sans-serif;font-size:1rem;transition:all .3s ease;background:var(--gray-100)}
-        .form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 4px rgba(14,165,233,.1);background:var(--white)}
+        .form-group input:not([type=checkbox]),.form-group select,.form-group textarea{width:100%;padding:13px 16px;border:2px solid var(--gray-200);border-radius:12px;font-family:'Inter',sans-serif;font-size:1rem;transition:all .3s ease;background:var(--gray-100)}
+        .form-group input:not([type=checkbox]):focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 4px rgba(14,165,233,.1);background:var(--white)}
         .form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
         .form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
         .required::after{content:' *';color:var(--red);font-weight:700}
+        .hp{opacity:0;position:absolute;left:-9999px;pointer-events:none}
+        .form-group input.invalid,.form-group select.invalid{border-color:var(--red);background:rgba(239,68,68,.04)}
+        .field-error{display:none;color:var(--red);font-size:.78rem;margin-top:5px;font-weight:500}
+        .field-error.show{display:block}
+        .consent-row{display:flex;align-items:flex-start;gap:10px;font-weight:500;font-size:.88rem;color:var(--slate);cursor:pointer;line-height:1.5}
+        .consent-row input{width:18px;height:18px;margin-top:2px;accent-color:var(--blue);flex-shrink:0;cursor:pointer}
+        .consent-row input.invalid{outline:2px solid var(--red);outline-offset:2px}
+        .svc-card:focus-visible,.cal-day:focus-visible,.slot:focus-visible{outline:3px solid rgba(14,165,233,.45);outline-offset:2px}
 
         /* ── Service Cards ── */
         .svc-card{padding:18px;border:2px solid var(--gray-200);border-radius:14px;cursor:pointer;transition:all .3s cubic-bezier(.4,0,.2,1);background:var(--white)}
@@ -115,6 +124,7 @@
         .calendar-header h3{font-size:1.15rem;color:var(--slate)}
         .cal-nav{background:var(--white);border:2px solid var(--gray-200);border-radius:10px;padding:10px 14px;cursor:pointer;font-size:1rem;color:var(--slate);transition:all .3s ease}
         .cal-nav:hover{background:var(--blue-light);border-color:var(--blue);color:var(--blue)}
+        .cal-nav:disabled{opacity:.4;cursor:not-allowed}
         .calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
         .cal-day-name{font-size:.75rem;font-weight:700;color:var(--gray-400);padding:10px 0;text-transform:uppercase;letter-spacing:.5px}
         .cal-day{padding:12px 6px;border-radius:10px;font-size:1rem;font-weight:500;color:var(--slate);cursor:pointer;transition:all .25s ease;position:relative}
@@ -126,10 +136,11 @@
 
         /* ── Time Slots ── */
         .slots-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:20px}
-        .slot{padding:12px 10px;border:2px solid var(--gray-200);border-radius:10px;text-align:center;font-size:1rem;font-weight:600;color:var(--slate);cursor:pointer;transition:all .25s ease;background:var(--white)}
-        .slot:hover:not(.disabled){border-color:var(--blue);color:var(--blue);transform:translateY(-2px);box-shadow:0 4px 12px rgba(14,165,233,.1)}
+        .slots-loading{grid-column:1/-1;text-align:center;color:var(--gray-400);padding:20px;font-size:.9rem}
+        .slot{padding:12px 10px;border:2px solid var(--gray-200);border-radius:10px;text-align:center;font-family:'Inter',sans-serif;font-size:1rem;font-weight:600;color:var(--slate);cursor:pointer;transition:all .25s ease;background:var(--white);width:100%}
+        .slot:hover:not(:disabled){border-color:var(--blue);color:var(--blue);transform:translateY(-2px);box-shadow:0 4px 12px rgba(14,165,233,.1)}
         .slot.selected{background:linear-gradient(135deg,var(--blue),var(--blue-dark));color:var(--white);border-color:var(--blue);box-shadow:0 4px 14px rgba(14,165,233,.3)}
-        .slot.disabled{background:var(--gray-100);color:var(--gray-300);cursor:not-allowed;text-decoration:line-through}
+        .slot:disabled{background:var(--gray-100);color:var(--gray-300);cursor:not-allowed;text-decoration:line-through}
 
         /* ── Summary ── */
         .summary{background:linear-gradient(135deg,var(--gray-100),#e8f4fd);border-radius:var(--radius-lg);padding:28px;margin-top:28px;border:1px solid rgba(14,165,233,.08)}
@@ -209,6 +220,7 @@
         </div>
 
         <div class="res-banner">
+            <img src="/images/hero/hero-cnh-1600.webp" width="1600" height="1200" alt="Voiture rouge de CNH Service propre après un lavage à domicile" decoding="async">
             <div class="res-banner-content">
                 <div class="tag"><i class="fas fa-truck-moving"></i> Service à domicile</div>
                 <strong>Un professionnel se déplace chez vous,<br>avec tout l'équipement nécessaire.</strong>
@@ -249,8 +261,8 @@
                 <div class="slots-grid" id="slotsGrid"></div>
             </div>
             <div style="display:flex;gap:12px;margin-top:28px">
-                <button class="btn btn-outline" onclick="goToStep(1)"><i class="fas fa-arrow-left"></i> Retour</button>
-                <button class="btn btn-primary" id="step2Next" disabled onclick="goToStep(3)">Continuer <i class="fas fa-arrow-right"></i></button>
+                <button type="button" class="btn btn-outline" id="step2Back"><i class="fas fa-arrow-left"></i> Retour</button>
+                <button type="button" class="btn btn-primary" id="step2Next" disabled>Continuer <i class="fas fa-arrow-right"></i></button>
             </div>
         </div>
 
@@ -260,22 +272,22 @@
             <p class="subtitle">Remplissez vos coordonnées pour finaliser la réservation.</p>
             <form id="reservationForm" novalidate>
                 <div class="form-row">
-                    <div class="form-group"><label class="required">Nom complet</label><input type="text" id="r_name" required placeholder="Votre nom"></div>
-                    <div class="form-group"><label class="required">Email</label><input type="email" id="r_email" required placeholder="votre@email.com"></div>
+                    <div class="form-group"><label class="required" for="r_name">Nom complet</label><input type="text" id="r_name" required maxlength="80" autocomplete="name" placeholder="Votre nom"><span class="field-error" data-for="r_name"></span></div>
+                    <div class="form-group"><label class="required" for="r_email">Email</label><input type="email" id="r_email" required maxlength="120" autocomplete="email" inputmode="email" placeholder="votre@email.com"><span class="field-error" data-for="r_email"></span></div>
                 </div>
                 <div class="form-row">
-                    <div class="form-group"><label class="required">Téléphone</label><input type="tel" id="r_phone" required placeholder="+1 450 123 4567"></div>
-                    <div class="form-group"><label class="required">Type de véhicule</label><select id="r_vehicle" required><option value="" disabled selected>Sélectionnez</option><option>Berline</option><option>SUV</option><option>Minivan</option><option>Camion / Pick-up</option><option>Coupé / Roadster</option><option>Autre</option></select></div>
+                    <div class="form-group"><label class="required" for="r_phone">Téléphone</label><input type="tel" id="r_phone" required maxlength="25" autocomplete="tel" inputmode="tel" placeholder="+1 450 123 4567"><span class="field-error" data-for="r_phone"></span></div>
+                    <div class="form-group"><label class="required" for="r_vehicle">Type de véhicule</label><select id="r_vehicle" required><option value="" disabled selected>Sélectionnez</option><option>Berline</option><option>SUV</option><option>Minivan</option><option>Camion / Pick-up</option><option>Coupé / Roadster</option><option>Autre</option></select><span class="field-error" data-for="r_vehicle"></span></div>
                 </div>
-                <div class="form-group"><label>Plaque d'immatriculation (optionnel)</label><input type="text" id="r_plate" placeholder="ABC 1234"></div>
+                <div class="form-group"><label for="r_plate">Plaque d'immatriculation (optionnel)</label><input type="text" id="r_plate" maxlength="15" autocomplete="off" placeholder="ABC 1234"></div>
                 <div class="form-row">
-                    <div class="form-group"><label class="required">Adresse</label><input type="text" id="r_address" required placeholder="123 Rue Principale"></div>
-                    <div class="form-group"><label class="required">Ville</label><input type="text" id="r_city" required placeholder="Longueuil"></div>
+                    <div class="form-group"><label class="required" for="r_address">Adresse</label><input type="text" id="r_address" required maxlength="150" autocomplete="address-line1" placeholder="123 Rue Principale"><span class="field-error" data-for="r_address"></span></div>
+                    <div class="form-group"><label class="required" for="r_city">Ville</label><input type="text" id="r_city" required maxlength="80" autocomplete="address-level2" placeholder="Longueuil"><span class="field-error" data-for="r_city"></span></div>
                 </div>
-                <div class="form-group"><label>Code postal (optionnel)</label><input type="text" id="r_postal" placeholder="H1A 1A1"></div>
-                <div class="form-group"><label>Notes ou demandes spéciales (optionnel)</label><textarea id="r_notes" rows="3" placeholder="Ex: stationnement, accès, préférences..."></textarea></div>
+                <div class="form-group"><label for="r_postal">Code postal (optionnel)</label><input type="text" id="r_postal" maxlength="10" autocomplete="postal-code" placeholder="H1A 1A1"></div>
+                <div class="form-group"><label for="r_notes">Notes ou demandes spéciales (optionnel)</label><textarea id="r_notes" rows="3" maxlength="1000" placeholder="Ex: stationnement, accès, préférences..."></textarea></div>
 
-                <div class="form-group"><label><input type="checkbox" id="r_consent" required> J'accepte la <a href="/confidentialite">Politique de confidentialité</a> et le traitement de mes données *</label></div>
+                <div class="form-group"><label class="consent-row" for="r_consent"><input type="checkbox" id="r_consent" required><span>J'accepte la <a href="/confidentialite" target="_blank" rel="noopener">Politique de confidentialité</a> et le traitement de mes données *</span></label><span class="field-error" data-for="r_consent"></span></div>
                 <div class="hp" aria-hidden="true"><label for="hpRes">Ne pas remplir</label><input type="text" id="hpRes" tabindex="-1" autocomplete="off"></div>
 
                 <div class="form-group extras-block">
@@ -295,10 +307,10 @@
                     <div class="summary-row total"><span>Total estimé</span><span class="val" id="sumTotal">—</span></div>
                 </div>
 
-                <div class="form-error" id="resError"></div>
+                <div class="form-error" id="resError" role="alert" aria-live="assertive"></div>
 
                 <div style="display:flex;gap:12px;margin-top:28px">
-                    <button type="button" class="btn btn-outline" onclick="goToStep(2)"><i class="fas fa-arrow-left"></i> Retour</button>
+                    <button type="button" class="btn btn-outline" id="step3Back"><i class="fas fa-arrow-left"></i> Retour</button>
                     <button type="submit" class="btn btn-primary btn-block" id="resSubmit"><i class="fas fa-check-circle"></i> Confirmer la réservation</button>
                 </div>
             </form>
@@ -323,7 +335,7 @@
                 </div>
                 <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
                     <a href="/" class="btn btn-primary"><i class="fas fa-home"></i> Retour à l'accueil</a>
-                    <a href="/reservation" class="btn btn-outline" onclick="resetReservation()"><i class="fas fa-plus"></i> Nouvelle réservation</a>
+                    <a href="/reservation" class="btn btn-outline"><i class="fas fa-plus"></i> Nouvelle réservation</a>
                 </div>
             </div>
         </div>
@@ -403,12 +415,14 @@
             .then(function(r) { return r.json(); })
             .then(function(rows) { buildCatalog(Array.isArray(rows) && rows.length ? rows : FALLBACK_PRICING); })
             .catch(function() { buildCatalog(FALLBACK_PRICING); })
-            .then(function() { renderServices(); renderExtras(); renderVehicles(); updateSummary(); });
+            .then(function() { renderServices(); renderExtras(); renderVehicles(); updateSummary(); applyPrefill(); });
     }
 
     var selected = { service: null, price: null, date: null, time: null, extras: [] };
     var isQuote = false; // prestation « Sur devis » : horaire facultatif, total à établir
     var calDate = new Date();
+    var userPicked = false;
+    var prefillDone = false;
 
     // ── Scroll shadow for top bar ──
     window.addEventListener('scroll', function(){
@@ -416,10 +430,10 @@
     });
 
 // ── Petits utilitaires ──
-    function escHtml(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML.replace(/"/g, '"').replace(/'/g, '&#39;'); }
+    function escHtml(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
     function escAttr(s) {
-        return String(s == null ? '' : s).replace(/&/g, '&').replace(/"/g, '"')
-            .replace(/'/g, '&#39;').replace(/</g, '<').replace(/>/g, '>');
+        return escHtml(s);
+
     }
     function fmtPrice(v) {
         var n = Number(v);
@@ -427,12 +441,33 @@
         return (Math.round(n * 100) % 100 === 0 ? String(Math.round(n)) : n.toFixed(2).replace('.', ',')) + '$';
     }
 
+    // Pré-sélection depuis l'accueil : /reservation?service=Nom%20du%20service
+    function applyPrefill() {
+        if (prefillDone || userPicked) return;
+        prefillDone = true;
+        var wanted = '';
+        try { wanted = (new URLSearchParams(window.location.search).get('service') || '').trim().toLowerCase(); } catch (e) {}
+        if (!wanted) return;
+        for (var i = 0; i < services.length; i++) {
+            if (services[i].name.trim().toLowerCase() === wanted) {
+                var s = services[i];
+                selected.service = s.name;
+                selected.price = s.price;
+                isQuote = !!s.isQuote;
+                renderServices();
+                updateSummary();
+                goToStep(2);
+                return;
+            }
+        }
+    }
+
     // ── Render service cards ──
     function renderServices() {
         var html = '';
         services.forEach(function(s, i) {
             var sel = selected.service === s.name;
-            html += '<div class="svc-card' + (sel ? ' selected' : '') + '" onclick="selectService(' + i + ')">';
+            html += '<div class="svc-card' + (sel ? ' selected' : '') + '" role="button" tabindex="0" aria-pressed="' + (sel ? 'true' : 'false') + '" data-service-index="' + i + '">';
             html += '<div class="svc-head"><i class="fas ' + escAttr(s.icon) + '"></i><strong>' + escHtml(s.name) + '</strong></div>';
             html += '<div class="svc-desc">' + escHtml(s.desc) + '</div>';
             html += '<div class="svc-price' + (s.isQuote ? ' quote' : '') + '">' + (s.isQuote ? 'Sur devis' : fmtPrice(s.price)) + '</div>';
@@ -443,6 +478,7 @@
 
     function selectService(index) {
         var s = services[index];
+        userPicked = true;
         if (!s) return;
         selected.service = s.name;
         selected.price = s.price;
@@ -488,7 +524,7 @@
         extras.forEach(function(x) {
             var on = selected.extras.indexOf(x.name) !== -1;
             html += '<label class="extra-opt' + (on ? ' selected' : '') + '">';
-            html += '<input type="checkbox" value="' + escAttr(x.name) + '"' + (on ? ' checked' : '') + ' onchange="toggleExtra(this)">';
+            html += '<input type="checkbox" value="' + escAttr(x.name) + '"' + (on ? ' checked' : '') + '>';
             html += '<span class="eo-body"><span class="eo-head"><strong>' + escHtml(x.name) + '</strong>';
             html += '<span class="eo-price">' + fmtPrice(x.price) + '</span></span>';
             html += '<span class="eo-desc">' + escHtml(x.desc) + '</span></span></label>';
@@ -530,21 +566,28 @@
         var firstDay = new Date(year, month, 1).getDay();
         var daysInMonth = new Date(year, month + 1, 0).getDate();
         var today = new Date(); today.setHours(0,0,0,0);
+        var maxDate = new Date(today); maxDate.setDate(maxDate.getDate() + 90);
         var html = '';
         dayNames.forEach(function(d) { html += '<div class="cal-day-name">' + d + '</div>'; });
         for (var i = 0; i < firstDay; i++) html += '<div class="cal-day empty"></div>';
         for (var d = 1; d <= daysInMonth; d++) {
             var dt = new Date(year, month, d); dt.setHours(0,0,0,0);
             var isPast = dt < today;
+            var isAfterMax = dt > maxDate;
             var isToday = dt.getTime() === today.getTime();
             var isSelected = selected.date === formatDate(dt);
             var cls = 'cal-day';
-            if (isPast) cls += ' disabled';
+            if (isPast || isAfterMax) cls += ' disabled';
             if (isToday) cls += ' today';
             if (isSelected) cls += ' selected';
-            html += '<div class="' + cls + '"' + (isPast ? '' : ' onclick="selectDate(' + year + ',' + month + ',' + d + ')"') + '>' + d + '</div>';
+            var disabled = isPast || isAfterMax;
+            html += '<div class="' + cls + '"' + (disabled ? '' : ' role="button" tabindex="0" data-cal-date="' + year + '-' + (month + 1) + '-' + d + '"') + '>' + d + '</div>';
         }
         document.getElementById('calGrid').innerHTML = html;
+        var prevBtn = document.getElementById('prevMonth'), nextBtn = document.getElementById('nextMonth');
+        prevBtn.disabled = (year === today.getFullYear() && month === today.getMonth());
+        var nextFirst = new Date(year, month + 1, 1);
+        nextBtn.disabled = nextFirst > maxDate;
     }
 
     function formatDate(dt) {
@@ -563,6 +606,7 @@
         loadSlots(selected.date);
         // Pour un devis, l'horaire est facultatif : on peut continuer dès la date choisie
         document.getElementById('step2Next').disabled = !isQuote;
+        updateSummary();
     }
 
     document.getElementById('prevMonth').addEventListener('click', function() { calDate.setMonth(calDate.getMonth()-1); renderCalendar(); });
@@ -572,19 +616,20 @@
     function loadSlots(date) {
         document.getElementById('selectedDateText').textContent = formatDisplayDate(date);
         document.getElementById('slotsSection').style.display = 'block';
+        document.getElementById('slotsGrid').innerHTML = '<p class="slots-loading"><i class="fas fa-spinner fa-spin" style="margin-right:6px"></i>Vérification des créneaux…</p>';
         fetch(API + '/api/reservations/slots?date=' + date)
             .then(function(r){ return r.json(); })
             .then(function(data) {
                 var html = '';
                 data.slots.forEach(function(s) {
-                    var cls = s.available ? 'slot' : 'slot disabled';
+                    var cls = 'slot';
                     if (selected.time === s.time) cls += ' selected';
-                    html += '<div class="' + cls + '"' + (s.available ? ' onclick="selectTime(\'' + s.time + '\')"' : '') + '>' + s.time + '</div>';
+                    html += '<button type="button" class="' + cls + '"' + (s.available ? ' data-slot-time="' + escAttr(s.time) + '"' : ' disabled') + '>' + s.time + '</button>';
                 });
                 document.getElementById('slotsGrid').innerHTML = html;
             })
             .catch(function() {
-                document.getElementById('slotsGrid').innerHTML = '<p style="color:var(--gray-400);grid-column:1/-1;text-align:center;padding:20px"><i class="fas fa-exclamation-triangle" style="margin-right:6px"></i>Erreur de chargement des créneaux.</p>';
+                document.getElementById('slotsGrid').innerHTML = '<p class="slots-loading"><i class="fas fa-exclamation-triangle" style="margin-right:6px"></i>Erreur de chargement des créneaux.</p>';
             });
     }
 
@@ -595,12 +640,22 @@
         updateSummary();
     }
 
+    function extrasLabel() {
+        if (!selected.extras.length) return 'Aucune';
+        return selected.extras.map(function(name) {
+            for (var i = 0; i < extras.length; i++) {
+                if (extras[i].name === name) return name + ' (' + fmtPrice(extras[i].price) + ')';
+            }
+            return name;
+        }).join(', ');
+    }
+
     function updateSummary() {
         document.getElementById('sumService').textContent = selected.service || '—';
         document.getElementById('sumPrice').textContent = selected.price ? fmtPrice(selected.price) : '—';
         document.getElementById('rowQuote').style.display = isQuote ? '' : 'none';
         document.getElementById('sumVehicle').textContent = vehicleLabel();
-        document.getElementById('sumExtras').textContent = selected.extras.length ? selected.extras.join(', ') : 'Aucune';
+        document.getElementById('sumExtras').textContent = extrasLabel();
         document.getElementById('sumDate').textContent = selected.date ? formatDisplayDate(selected.date) : '—';
         document.getElementById('sumTime').textContent = selected.time || (isQuote && selected.date ? 'À convenir' : '—');
         document.getElementById('sumTotal').textContent = isQuote ? 'Sur devis' : (selected.price ? fmtPrice(reservationTotal()) : '—');
@@ -628,6 +683,26 @@
         window.scrollTo({top: 0, behavior: 'smooth'});
     }
 
+    // ── Validation des champs ──
+    function markField(id, msg) {
+        var el = document.getElementById(id);
+        var err = document.querySelector('.field-error[data-for="' + id + '"]');
+        if (el) {
+            el.classList.toggle('invalid', !!msg);
+            if (msg) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid');
+        }
+        if (err) { err.textContent = msg || ''; err.classList.toggle('show', !!msg); }
+    }
+    function clearFieldErrors() {
+        ['r_name','r_email','r_phone','r_vehicle','r_address','r_city','r_consent'].forEach(function(id) { markField(id, ''); });
+    }
+    ['r_name','r_email','r_phone','r_vehicle','r_address','r_city','r_consent'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('input', function() { markField(id, ''); });
+        el.addEventListener('change', function() { markField(id, ''); });
+    });
+
     // ── Submit reservation ──
     document.getElementById('reservationForm').addEventListener('submit', function(e) {
         e.preventDefault();
@@ -640,8 +715,22 @@
         var address = document.getElementById('r_address').value.trim();
         var city = document.getElementById('r_city').value.trim();
 
-        if (!name || !email || !phone || !vehicle || !address || !city) {
-            errEl.innerHTML = '<i class="fas fa-exclamation-circle"></i> Veuillez remplir tous les champs obligatoires.';
+        clearFieldErrors();
+        var firstInvalid = null;
+        function fail(id, msg) { markField(id, msg); if (!firstInvalid) firstInvalid = document.getElementById(id); }
+        if (!selected.service || !selected.date) { goToStep(1); return; }
+        if (!name) fail('r_name', 'Veuillez indiquer votre nom.');
+        if (!email) fail('r_email', 'Veuillez indiquer votre email.');
+        else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) fail('r_email', 'Adresse email invalide.');
+        if (!phone) fail('r_phone', 'Veuillez indiquer votre téléphone.');
+        else if (phone.replace(/\D/g, '').length < 10) fail('r_phone', 'Numéro invalide. Entrez 10 chiffres.');
+        if (!vehicle) fail('r_vehicle', 'Choisissez le type de véhicule.');
+        if (!address) fail('r_address', 'Veuillez indiquer votre adresse.');
+        if (!city) fail('r_city', 'Veuillez indiquer votre ville.');
+        if (!document.getElementById('r_consent').checked) fail('r_consent', 'Vous devez accepter la politique de confidentialité.');
+        if (firstInvalid) {
+            errEl.innerHTML = '<i class="fas fa-exclamation-circle"></i> Veuillez corriger les champs indiqués.';
+            firstInvalid.focus();
             errEl.classList.add('show');
             return;
         }
@@ -672,14 +761,20 @@
                 document.getElementById('sumId').textContent = '#' + data.id;
                 document.getElementById('sumService2').textContent = selected.service;
                 document.getElementById('sumVehicle2').textContent = vehicleLabel();
-                document.getElementById('sumExtras2').textContent = selected.extras.length ? selected.extras.join(', ') : 'Aucune';
+                document.getElementById('sumExtras2').textContent = extrasLabel();
                 document.getElementById('sumDate2').textContent = formatDisplayDate(selected.date);
                 document.getElementById('rowQuote2').style.display = isQuote ? '' : 'none';
                 document.getElementById('sumTime2').textContent = selected.time || 'À convenir';
                 document.getElementById('sumTotal2').textContent = isQuote ? 'Sur devis' : fmtPrice(reservationTotal());
                 goToStep(4);
             } else {
-                errEl.innerHTML = '<i class="fas fa-exclamation-circle"></i> ' + (data.error || 'Erreur lors de la réservation.');
+                errEl.innerHTML = '<i class="fas fa-exclamation-circle"></i> ' + escHtml(data.error || 'Erreur lors de la réservation.');
+                if (/créneau/i.test(data.error || '')) {
+                    selected.time = null;
+                    document.getElementById('step2Next').disabled = !isQuote;
+                    if (selected.date) loadSlots(selected.date);
+                    updateSummary();
+                }
                 errEl.classList.add('show');
             }
         }).catch(function() {
@@ -694,11 +789,55 @@
     function resetReservation() {
         selected = { service: null, price: null, date: null, time: null, extras: [] };
         isQuote = false;
+        document.getElementById('step2Next').disabled = true;
+        document.getElementById('slotsSection').style.display = 'none';
+        clearFieldErrors();
+        renderCalendar();
         document.getElementById('reservationForm').reset();
         goToStep(1);
         renderServices();
         renderExtras();
     }
+
+    // ── Écouteurs délégués (aucun gestionnaire inline, compatible CSP) ──
+    document.getElementById('serviceCards').addEventListener('click', function(e) {
+        var card = e.target.closest('.svc-card');
+        if (!card) return;
+        var idx = parseInt(card.getAttribute('data-service-index'), 10);
+        if (!isNaN(idx)) selectService(idx);
+    });
+    document.getElementById('serviceCards').addEventListener('keydown', function(e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        var card = e.target.closest('.svc-card');
+        if (!card) return;
+        e.preventDefault();
+        var idx = parseInt(card.getAttribute('data-service-index'), 10);
+        if (!isNaN(idx)) selectService(idx);
+    });
+    document.getElementById('extrasList').addEventListener('change', function(e) {
+        if (e.target && e.target.type === 'checkbox') toggleExtra(e.target);
+    });
+    document.getElementById('calGrid').addEventListener('click', function(e) {
+        var day = e.target.closest('.cal-day[data-cal-date]');
+        if (!day) return;
+        var p = day.getAttribute('data-cal-date').split('-');
+        selectDate(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+    });
+    document.getElementById('calGrid').addEventListener('keydown', function(e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        var day = e.target.closest('.cal-day[data-cal-date]');
+        if (!day) return;
+        e.preventDefault();
+        var p = day.getAttribute('data-cal-date').split('-');
+        selectDate(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+    });
+    document.getElementById('slotsGrid').addEventListener('click', function(e) {
+        var btn = e.target.closest('button[data-slot-time]');
+        if (btn && !btn.disabled) selectTime(btn.getAttribute('data-slot-time'));
+    });
+    document.getElementById('step2Back').addEventListener('click', function() { goToStep(1); });
+    document.getElementById('step2Next').addEventListener('click', function() { goToStep(3); });
+    document.getElementById('step3Back').addEventListener('click', function() { goToStep(2); });
 
     // ── Init ── rendu immédiat avec le repli, puis rafraîchissement depuis la grille tarifaire
     buildCatalog(FALLBACK_PRICING);

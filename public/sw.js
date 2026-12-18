@@ -6,7 +6,7 @@
  *  - /api/*, /admin/*, requêtes non-GET, requêtes cross-origin de données : JAMAIS
  *    mises en cache (réservations, admin, sessions, stats restent en direct)
  * ════════════════════════════════════════════════════════════ */
-var CACHE_NAME = 'cnh-static-v4';
+var CACHE_NAME = 'cnh-static-v5';
 var OFFLINE_URL = '/offline.html';
 
 // Assets pré-cachés au démarrage : uniquement du statique sans risque.
@@ -48,11 +48,9 @@ self.addEventListener('activate', function(event) {
 function isStaticAsset(request) {
   if (request.method !== 'GET') return false;
   var url = new URL(request.url);
-  if (url.origin !== self.location.origin) {
-    // CDNs statiques uniquement (fonts Google, Font Awesome, images Unsplash) :
-    // les réponses cross-origin de données ne sont pas concernées (API jamais fetchée cross-origin ici).
-    return /fonts\.(googleapis|gstatic)\.com|cdnjs\.cloudflare\.com|images\.unsplash\.com/.test(url.hostname);
-  }
+  // Les ressources externes (polices Google, Font Awesome) ne sont jamais interceptées :
+  // le navigateur les charge directement et garde son propre cache.
+  if (url.origin !== self.location.origin) return false;
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/admin')) return false; // données dynamiques + admin : jamais cachées
   return /\.(png|jpg|jpeg|webp|svg|ico|css|js|woff2?|webmanifest)$/.test(url.pathname) ||
          url.pathname.startsWith('/icons/');
@@ -110,7 +108,7 @@ self.addEventListener('fetch', function(event) {
   var request = event.request;
   if (request.method !== 'GET') return;               // POST/PUT/PATCH/DELETE : réseau direct
   var url = new URL(request.url);
-  if (url.origin !== self.location.origin && !isStaticAsset(request)) return; // données cross-origin : réseau direct
+  if (url.origin !== self.location.origin) return; // ressources externes : le navigateur gère directement
 
   if (request.mode === 'navigate' ||
       (request.headers.get('accept') || '').includes('text/html')) {
