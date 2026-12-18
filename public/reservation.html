@@ -416,10 +416,10 @@
     });
 
 // ── Petits utilitaires ──
-    function escHtml(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML.replace(/"/g, '"').replace(/'/g, '''); }
+    function escHtml(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML.replace(/"/g, '"').replace(/'/g, '&#39;'); }
     function escAttr(s) {
         return String(s == null ? '' : s).replace(/&/g, '&').replace(/"/g, '"')
-            .replace(/'/g, ''').replace(/</g, '<').replace(/>/g, '>');
+            .replace(/'/g, '&#39;').replace(/</g, '<').replace(/>/g, '>');
     }
     function fmtPrice(v) {
         var n = Number(v);
@@ -663,7 +663,8 @@
                 date: selected.date, time: selected.time || null,
                 notes: document.getElementById('r_notes').value.trim() || null,
                 extras: selected.extras.length ? selected.extras.join(', ') : null,
-                hp: document.getElementById('hpRes').value.trim()
+                hp: document.getElementById('hpRes').value.trim(),
+                consent: document.getElementById('r_consent').checked
             })
         }).then(function(r){ return r.json(); })
         .then(function(data) {

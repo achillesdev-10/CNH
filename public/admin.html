@@ -732,14 +732,14 @@
 function esc(s) {
         var d = document.createElement('div');
         d.textContent = s;
-        return d.innerHTML.replace(/"/g, '"').replace(/'/g, ''');
+        return d.innerHTML.replace(/"/g, '"').replace(/'/g, '&#39;');
     }
 
     // Échappement pour insertion dans un attribut ou un textarea
     function escAttr(s) {
         return String(s == null ? '' : s)
             .replace(/&/g, '&').replace(/"/g, '"')
-            .replace(/'/g, ''').replace(/</g, '<').replace(/>/g, '>');
+            .replace(/'/g, '&#39;').replace(/</g, '<').replace(/>/g, '>');
     }
 
     function formatTotal(v) {
