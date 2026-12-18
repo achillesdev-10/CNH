@@ -18,8 +18,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="preload" as="style" href="/icons/sprite.svg">
-    <link rel="stylesheet" href="/icons/sprite.svg" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script>document.documentElement.classList.add('js');</script>
     <style>
         *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
@@ -144,6 +143,16 @@
         .settings-grid input,.settings-grid textarea{width:100%;padding:12px 16px;border:2px solid var(--gray-200);border-radius:12px;font-family:'Inter',sans-serif;font-size:1rem;background:var(--gray-100);transition:all .3s ease}
         .settings-grid input:focus,.settings-grid textarea:focus{border-color:var(--blue);outline:none;background:var(--white);box-shadow:0 0 0 4px rgba(14,165,233,.1)}
 
+        /* ── Laveurs ── */
+        .washers-table input[type=text],.washers-table input[type=email],.washers-table input[type=tel],.washers-table input[type=password]{border:2px solid var(--gray-200);border-radius:8px;padding:7px 10px;font-family:'Inter',sans-serif;font-size:.82rem;background:var(--white);color:var(--slate);width:100%;min-width:110px}
+        .washers-table input:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 3px rgba(14,165,233,.1)}
+        .washers-table input[type=checkbox]{width:18px;height:18px;accent-color:var(--blue);cursor:pointer}
+        .assign-select{padding:7px 10px;border:2px solid var(--gray-200);border-radius:8px;font-size:.8rem;font-family:'Inter',sans-serif;background:var(--white);max-width:180px}
+        .badge.assigned{background:rgba(14,165,233,.1);color:#0284c7}
+        .badge.accepted{background:rgba(16,185,129,.12);color:#047857}
+        .badge.en_route{background:rgba(245,158,11,.12);color:#b45309}
+        .badge.arrived{background:rgba(139,92,246,.12);color:#6d28d9}
+
         /* ── Toast ── */
         .toast{position:fixed;bottom:calc(28px + env(safe-area-inset-bottom,0px));right:28px;color:var(--white);padding:14px 24px;border-radius:14px;font-size:.88rem;font-weight:600;box-shadow:0 6px 24px rgba(2,6,23,.25);transform:translateY(120px);opacity:0;transition:all .4s cubic-bezier(.4,0,.2,1);z-index:10000;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 40px)}
         .toast.show{transform:translateY(0);opacity:1}
@@ -244,6 +253,7 @@
             <div class="tabs">
                 <button class="tab active" data-tab="overview"><i class="fas fa-chart-line"></i> Vue d'ensemble</button>
                 <button class="tab" data-tab="reservations"><i class="fas fa-calendar-check"></i> Réservations</button>
+                <button class="tab" data-tab="washers"><i class="fas fa-user-group"></i> Laveurs</button>
                 <button class="tab" data-tab="contacts"><i class="fas fa-envelope"></i> Contacts</button>
                 <button class="tab" data-tab="reviews"><i class="fas fa-star"></i> Avis</button>
                 <button class="tab" data-tab="pricing"><i class="fas fa-tags"></i> Tarifs</button>
@@ -285,6 +295,27 @@
                         </div>
                     </div>
                     <div class="card-body table-wrap" id="allReservations"></div>
+                </div>
+            </div>
+
+            <!-- Washers -->
+            <div id="tab-washers" style="display:none">
+                <div class="card">
+                    <div class="card-header"><h3><i class="fas fa-user-group" style="color:var(--blue)"></i> Équipe de lavage</h3>
+                        <button class="btn btn-sm btn-neutral" id="reloadWashers"><i class="fas fa-rotate"></i> Recharger</button>
+                    </div>
+                    <div class="card-body">
+                        <p class="hint-line"><i class="fas fa-circle-info" style="color:var(--blue)"></i> Chaque laveur se connecte sur <strong>/laveur</strong> avec son nom d'utilisateur et son mot de passe pour voir ses missions et changer leur statut. Assignez une réservation à un laveur dans l'onglet Réservations.</p>
+                        <div class="table-wrap" id="washersList"></div>
+                        <div class="add-row" id="washerAddForm">
+                            <label>Nom complet<input type="text" id="newWasherName" maxlength="80" placeholder="Jean Tremblay" autocomplete="off"></label>
+                            <label>Nom d'utilisateur<input type="text" id="newWasherUser" maxlength="30" placeholder="jean" autocomplete="off"></label>
+                            <label>Mot de passe<input type="password" id="newWasherPass" maxlength="100" placeholder="8 caractères min." autocomplete="new-password"></label>
+                            <label>Email (optionnel)<input type="email" id="newWasherEmail" maxlength="120" placeholder="jean@exemple.com" autocomplete="off"></label>
+                            <label>Téléphone (optionnel)<input type="tel" id="newWasherPhone" maxlength="25" placeholder="450 123 4567" autocomplete="off"></label>
+                            <button class="btn btn-primary btn-sm" id="addWasherBtn" type="button"><i class="fas fa-user-plus"></i> Ajouter le laveur</button>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -381,6 +412,8 @@
     }
     var token = localStorage.getItem('cnh_token');
     var labels = { pending:'En attente', confirmed:'Confirmé', completed:'Terminé', cancelled:'Annulé', new:'Nouveau', in_progress:'En cours', archived:'Archivé' };
+    var MISSION_LABELS = { assigned:'Assignée', accepted:'Acceptée', en_route:'En route', arrived:'Arrivée', completed:'Terminée' };
+    var washersList = [];
 
     // ── Toast (typé : succès / erreur / info) ──
     var TOAST_ICONS = { success: 'fa-check-circle', error: 'fa-circle-exclamation', info: 'fa-circle-info' };
@@ -455,13 +488,19 @@
         .then(function(r){ return r.json(); })
         .then(function(data) {
             if (data.token) {
+                if (data.role && data.role !== 'admin') {
+                    localStorage.removeItem('cnh_token');
+                    window.location.href = '/laveur';
+                    return;
+                }
                 token = data.token;
                 localStorage.setItem('cnh_token', token);
+                if (data.name) document.getElementById('adminName').textContent = data.name;
                 document.getElementById('loginOverlay').classList.add('hidden');
                 document.getElementById('adminLayout').classList.add('active');
                 loadDashboard();
             } else {
-                document.getElementById('loginError').textContent = 'Identifiants incorrects.';
+                document.getElementById('loginError').textContent = data.error || 'Identifiants incorrects.';
                 document.getElementById('loginError').style.display = 'block';
             }
         }).catch(function() {
@@ -484,12 +523,13 @@
             document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('active'); });
             tab.classList.add('active');
             var name = tab.dataset.tab;
-            ['overview','reservations','contacts','reviews','pricing','settings'].forEach(function(n) {
+            ['overview','reservations','washers','contacts','reviews','pricing','settings'].forEach(function(n) {
                 var el = document.getElementById('tab-'+n);
                 if(n === name){el.style.display='block';el.style.animation='fadeSlideUp .4s ease'}
                 else{el.style.display='none'}
             });
             if (name === 'reservations') loadReservations();
+            if (name === 'washers') loadWashers();
             if (name === 'contacts') loadContacts();
             if (name === 'reviews') loadReviews();
             if (name === 'pricing') loadPricing();
@@ -545,29 +585,39 @@
     // ── Reservations ──
     function loadReservations(status) {
         var q = status ? '?status='+status : '';
-        api('GET', '/api/reservations'+q).then(function(data) {
-            document.getElementById('allReservations').innerHTML = reservationsTable(data.reservations, true);
+        Promise.all([
+            api('GET', '/api/reservations'+q),
+            api('GET', '/api/washers').catch(function() { return washersList; })
+        ]).then(function(res) {
+            if (Array.isArray(res[1])) washersList = res[1];
+            document.getElementById('allReservations').innerHTML = reservationsTable(res[0].reservations, true);
         });
     }
 
     function reservationsTable(list, full) {
         if (!list || !list.length) return '<div class="empty-state"><i class="fas fa-calendar-xmark"></i><p>Aucune réservation</p></div>';
-        var html = '<table><thead><tr><th>#</th><th>Nom</th><th>Service</th>'+(full?'<th>Véhicule</th><th>Extras</th>':'')+'<th>Date</th><th>Heure</th><th>Total</th><th>Statut</th><th>Actions</th></tr></thead><tbody>';
+        var html = '<table><thead><tr><th>#</th><th>Nom</th><th>Service</th>'+(full?'<th>Véhicule</th><th>Extras</th><th>Laveur</th><th>Mission</th>':'')+'<th>Date</th><th>Heure</th><th>Total</th><th>Statut</th><th>Actions</th></tr></thead><tbody>';
         list.forEach(function(r) {
             html += '<tr><td data-label="#">#'+r.id+'</td><td data-label="Nom">'+esc(r.name)+'</td><td data-label="Service">'+esc(r.service)+'</td>';
             if (full) {
                 html += '<td data-label="Véhicule">'+esc(r.vehicle_type)+'</td>';
                 html += '<td data-label="Extras" style="max-width:220px" title="'+escAttr(r.extras || '—')+'">'+esc(r.extras || '—')+'</td>';
+                var opts = '<option value="">Non assignée</option>';
+                washersList.forEach(function(w) {
+                    opts += '<option value="'+w.id+'"' + (Number(r.washer_id) === w.id ? ' selected' : '') + (w.active ? '' : ' disabled') + '>' + esc(w.name) + (w.active ? '' : ' (inactif)') + '</option>';
+                });
+                html += '<td data-label="Laveur"><select class="assign-select" data-action="assign-washer" data-id="'+r.id+'" aria-label="Assigner un laveur">'+opts+'</select></td>';
+                html += '<td data-label="Mission">' + (r.mission_status ? '<span class="badge '+escAttr(r.mission_status)+'">'+esc(MISSION_LABELS[r.mission_status] || r.mission_status)+'</span>' : '—') + '</td>';
             }
             html += '<td data-label="Date">'+r.reservation_date+'</td><td data-label="Heure">'+(r.reservation_time || '—')+'</td>';
             html += '<td data-label="Total" style="white-space:nowrap;font-weight:700;color:var(--blue)">'+formatTotal(r.price_total)+'</td>';
             html += '<td data-label="Statut"><span class="badge '+r.status+'">'+(labels[r.status]||r.status)+'</span></td>';
             html += '<td data-type="actions" style="white-space:nowrap">';
             if (r.status === 'pending') {
-                html += '<button class="btn btn-sm btn-success" onclick="updateRes('+r.id+',\'confirmed\')"><i class="fas fa-check"></i></button> ';
-                html += '<button class="btn btn-sm btn-danger" onclick="updateRes('+r.id+',\'cancelled\')"><i class="fas fa-times"></i></button>';
+                html += '<button type="button" class="btn btn-sm btn-success" title="Confirmer" data-action="res-status" data-id="'+r.id+'" data-status="confirmed"><i class="fas fa-check"></i></button> ';
+                html += '<button type="button" class="btn btn-sm btn-danger" title="Annuler" data-action="res-status" data-id="'+r.id+'" data-status="cancelled"><i class="fas fa-times"></i></button>';
             } else if (r.status === 'confirmed') {
-                html += '<button class="btn btn-sm btn-success" onclick="updateRes('+r.id+',\'completed\')"><i class="fas fa-flag-checkered"></i></button>';
+                html += '<button type="button" class="btn btn-sm btn-success" title="Marquer terminée" data-action="res-status" data-id="'+r.id+'" data-status="completed"><i class="fas fa-flag-checkered"></i></button>';
             }
             html += '</td></tr>';
         });
@@ -625,8 +675,8 @@
                 html += '<td data-label="Message" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+escAttr(c.message)+'">'+esc(c.message)+'</td>';
                 html += '<td data-label="Statut"><span class="badge '+c.status+'">'+(labels[c.status]||c.status)+'</span></td>';
                 html += '<td data-type="actions" style="white-space:nowrap">';
-                if (c.status === 'new') html += '<button class="btn btn-sm btn-icon btn-amber" title="Marquer en cours" onclick="updateContact('+c.id+',\'in_progress\')"><i class="fas fa-spinner"></i></button> ';
-                if (c.status !== 'completed') html += '<button class="btn btn-sm btn-icon btn-success" title="Marquer terminé" onclick="updateContact('+c.id+',\'completed\')"><i class="fas fa-check"></i></button>';
+                if (c.status === 'new') html += '<button type="button" class="btn btn-sm btn-icon btn-amber" title="Marquer en cours" data-action="contact-status" data-id="'+c.id+'" data-status="in_progress"><i class="fas fa-spinner"></i></button> ';
+                if (c.status !== 'completed') html += '<button type="button" class="btn btn-sm btn-icon btn-success" title="Marquer terminé" data-action="contact-status" data-id="'+c.id+'" data-status="completed"><i class="fas fa-check"></i></button>';
                 html += '</td></tr>';
             });
             html += '</tbody></table>';
@@ -661,9 +711,9 @@
                 html += '<td data-label="Statut"><span class="badge ' + (t.approved ? 'confirmed' : 'pending') + '">' + (t.approved ? 'Publié' : 'En attente') + '</span></td>';
                 html += '<td data-label="Date">' + (t.created_at || '').slice(0, 10) + '</td>';
                 html += '<td data-type="actions" style="white-space:nowrap">';
-                if (!t.approved) html += '<button class="btn btn-sm btn-success" onclick="setReview('+t.id+',1)"><i class="fas fa-check"></i> Publier</button> ';
-                else html += '<button class="btn btn-sm btn-neutral" onclick="setReview('+t.id+',0)"><i class="fas fa-eye-slash"></i> Masquer</button> ';
-                html += '<button class="btn btn-sm btn-icon btn-danger" title="Supprimer" onclick="delReview('+t.id+')"><i class="fas fa-trash"></i></button>';
+                if (!t.approved) html += '<button type="button" class="btn btn-sm btn-success" data-action="review-set" data-id="'+t.id+'" data-approved="1"><i class="fas fa-check"></i> Publier</button> ';
+                else html += '<button type="button" class="btn btn-sm btn-neutral" data-action="review-set" data-id="'+t.id+'" data-approved="0"><i class="fas fa-eye-slash"></i> Masquer</button> ';
+                html += '<button type="button" class="btn btn-sm btn-icon btn-danger" title="Supprimer" data-action="review-del" data-id="'+t.id+'"><i class="fas fa-trash"></i></button>';
                 html += '</td></tr>';
             });
             html += '</tbody></table>';
@@ -729,18 +779,14 @@
         document.getElementById('setInstagramUrl').value = '';
     });
 
-function esc(s) {
-        var d = document.createElement('div');
-        d.textContent = s;
-        return d.innerHTML.replace(/"/g, '"').replace(/'/g, '&#39;');
+    function esc(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     // Échappement pour insertion dans un attribut ou un textarea
-    function escAttr(s) {
-        return String(s == null ? '' : s)
-            .replace(/&/g, '&').replace(/"/g, '"')
-            .replace(/'/g, '&#39;').replace(/</g, '<').replace(/>/g, '>');
-    }
+    function escAttr(s) { return esc(s); }
 
     function formatTotal(v) {
         if (v === null || v === undefined || v === '') return '—';
@@ -796,8 +842,8 @@ function esc(s) {
             html += '<tr data-id="' + row.id + '">';
             fields.forEach(function(f) { html += '<td>' + priceField(row, f) + '</td>'; });
             html += '<td style="white-space:nowrap">' +
-                '<button class="btn btn-sm btn-success" title="Enregistrer la ligne" onclick="savePricing(' + row.id + ', this)"><i class="fas fa-check"></i></button> ' +
-                '<button class="btn btn-sm btn-icon btn-danger" title="Supprimer" onclick="delPricing(' + row.id + ')"><i class="fas fa-trash"></i></button>' +
+                '<button type="button" class="btn btn-sm btn-success" title="Enregistrer la ligne" data-action="pricing-save" data-id="' + row.id + '"><i class="fas fa-check"></i></button> ' +
+                '<button type="button" class="btn btn-sm btn-icon btn-danger" title="Supprimer" data-action="pricing-del" data-id="' + row.id + '"><i class="fas fa-trash"></i></button>' +
                 '</td></tr>';
         });
         html += '</tbody></table>';
@@ -811,7 +857,7 @@ function esc(s) {
             var seed = { active: true, bookable: true, price: 0 };
             html += '<label>' + PRICING_LABELS[f] + priceField(seed, f) + '</label>';
         });
-        html += '<button class="btn btn-primary btn-sm" onclick="addPricing(\'' + category + '\', this)"><i class="fas fa-plus"></i> Ajouter</button></div>';
+        html += '<button type="button" class="btn btn-primary btn-sm" data-action="pricing-add" data-category="' + category + '"><i class="fas fa-plus"></i> Ajouter</button></div>';
         return html;
     }
 
@@ -883,10 +929,123 @@ function esc(s) {
 
     document.getElementById('reloadPricing').addEventListener('click', loadPricing);
 
+    // ── Actions déléguées (aucun onclick inline, compatible CSP) ──
+    document.addEventListener('click', function(e) {
+        if (!e.target || !e.target.closest) return;
+        var btn = e.target.closest('[data-action]');
+        if (!btn || btn.tagName === 'SELECT') return;
+        var action = btn.getAttribute('data-action');
+        var id = parseInt(btn.getAttribute('data-id'), 10);
+        if (action === 'res-status') updateRes(id, btn.getAttribute('data-status'));
+        else if (action === 'contact-status') updateContact(id, btn.getAttribute('data-status'));
+        else if (action === 'review-set') setReview(id, btn.getAttribute('data-approved') === '1');
+        else if (action === 'review-del') delReview(id);
+        else if (action === 'pricing-save') savePricing(id, btn);
+        else if (action === 'pricing-del') delPricing(id);
+        else if (action === 'pricing-add') addPricing(btn.getAttribute('data-category'), btn);
+        else if (action === 'washer-save') saveWasher(id, btn);
+        else if (action === 'washer-del') delWasher(id);
+    });
+    document.addEventListener('change', function(e) {
+        if (!e.target || !e.target.closest) return;
+        var sel = e.target.closest('select[data-action="assign-washer"]');
+        if (sel) assignWasher(parseInt(sel.getAttribute('data-id'), 10), sel.value);
+    });
+
+    // ── Laveurs ──
+    function loadWashers() {
+        return api('GET', '/api/washers').then(function(list) {
+            washersList = Array.isArray(list) ? list : [];
+            var box = document.getElementById('washersList');
+            if (!box) return;
+            if (!washersList.length) {
+                box.innerHTML = '<div class="empty-state"><i class="fas fa-user-group"></i><p>Aucun laveur pour le moment. Ajoutez un premier laveur ci-dessous.</p></div>';
+                return;
+            }
+            var html = '<table class="washers-table"><thead><tr><th>Nom</th><th>Utilisateur</th><th>Email</th><th>Téléphone</th><th>Mot de passe</th><th>Actif</th><th>Missions</th><th>Actions</th></tr></thead><tbody>';
+            washersList.forEach(function(w) {
+                var activeMissions = Number(w.active_missions) || 0;
+                html += '<tr data-washer-id="' + w.id + '">';
+                html += '<td data-label="Nom"><input type="text" data-wfield="name" maxlength="80" value="' + escAttr(w.name) + '" aria-label="Nom"></td>';
+                html += '<td data-label="Utilisateur">' + esc(w.username) + '</td>';
+                html += '<td data-label="Email"><input type="email" data-wfield="email" maxlength="120" value="' + escAttr(w.email) + '" aria-label="Email"></td>';
+                html += '<td data-label="Téléphone"><input type="tel" data-wfield="phone" maxlength="25" value="' + escAttr(w.phone) + '" aria-label="Téléphone"></td>';
+                html += '<td data-label="Mot de passe"><input type="password" data-wfield="password" maxlength="100" placeholder="Laisser vide" autocomplete="new-password" aria-label="Nouveau mot de passe"></td>';
+                html += '<td data-label="Actif"><input type="checkbox" data-wfield="active"' + (w.active ? ' checked' : '') + ' aria-label="Compte actif"></td>';
+                html += '<td data-label="Missions"><span class="badge count confirmed">' + activeMissions + ' active' + (activeMissions > 1 ? 's' : '') + '</span></td>';
+                html += '<td data-type="actions" style="white-space:nowrap"><button type="button" class="btn btn-sm btn-success" title="Enregistrer" data-action="washer-save" data-id="' + w.id + '"><i class="fas fa-check"></i></button> <button type="button" class="btn btn-sm btn-icon btn-danger" title="Supprimer" data-action="washer-del" data-id="' + w.id + '"><i class="fas fa-trash"></i></button></td>';
+                html += '</tr>';
+            });
+            html += '</tbody></table>';
+            box.innerHTML = html;
+        }).catch(function() { toast('Impossible de charger les laveurs.', 'error'); });
+    }
+
+    function saveWasher(id, btn) {
+        var tr = btn.closest('tr');
+        if (!tr) return;
+        var body = {
+            name: tr.querySelector('[data-wfield="name"]').value.trim(),
+            email: tr.querySelector('[data-wfield="email"]').value.trim(),
+            phone: tr.querySelector('[data-wfield="phone"]').value.trim(),
+            active: tr.querySelector('[data-wfield="active"]').checked
+        };
+        var pwd = tr.querySelector('[data-wfield="password"]').value;
+        if (pwd) body.password = pwd;
+        api('PATCH', '/api/washers/' + id, body).then(function(res) {
+            if (res && res.error) { toast(res.error, 'error'); return; }
+            toast('Laveur mis à jour.', 'success');
+            loadWashers();
+        }).catch(function() { toast('Erreur réseau.', 'error'); });
+    }
+
+    function delWasher(id) {
+        var w = washersList.filter(function(x) { return x.id === id; })[0];
+        confirmModal('Supprimer ' + (w ? '« ' + w.name + ' »' : 'ce laveur') + ' ? Ses missions seront désassignées. Cette action est irréversible.', function() {
+            api('DELETE', '/api/washers/' + id).then(function(res) {
+                if (res && res.error) { toast(res.error, 'error'); return; }
+                toast('Laveur supprimé.', 'info');
+                washersList = washersList.filter(function(x) { return x.id !== id; });
+                loadWashers();
+            }).catch(function() { toast('Erreur réseau.', 'error'); });
+        }, 'Supprimer le laveur');
+    }
+
+    document.getElementById('addWasherBtn').addEventListener('click', function() {
+        var body = {
+            name: document.getElementById('newWasherName').value.trim(),
+            username: document.getElementById('newWasherUser').value.trim(),
+            password: document.getElementById('newWasherPass').value,
+            email: document.getElementById('newWasherEmail').value.trim(),
+            phone: document.getElementById('newWasherPhone').value.trim()
+        };
+        if (body.name.length < 2) { toast('Nom requis (2 caractères minimum).', 'error'); return; }
+        if (!/^[a-zA-Z0-9._-]{3,30}$/.test(body.username)) { toast("Nom d'utilisateur invalide (3 à 30 caractères).", 'error'); return; }
+        if (body.password.length < 8) { toast('Mot de passe : 8 caractères minimum.', 'error'); return; }
+        api('POST', '/api/washers', body).then(function(res) {
+            if (res && res.error) { toast(res.error, 'error'); return; }
+            ['newWasherName','newWasherUser','newWasherPass','newWasherEmail','newWasherPhone'].forEach(function(elId) { document.getElementById(elId).value = ''; });
+            toast('Laveur ajouté.', 'success');
+            loadWashers();
+        }).catch(function() { toast('Erreur réseau.', 'error'); });
+    });
+    document.getElementById('reloadWashers').addEventListener('click', loadWashers);
+
+    function assignWasher(resId, value) {
+        api('PATCH', '/api/reservations/' + resId, { washer_id: value ? Number(value) : null }).then(function(res) {
+            if (res && res.error) { toast(res.error, 'error'); return; }
+            toast(value ? 'Laveur assigné à la mission.' : 'Assignation retirée.', 'success');
+            loadReservations(document.getElementById('resFilter').value);
+            loadWashers();
+        }).catch(function() { toast("Erreur lors de l'assignation.", 'error'); });
+    }
+
     // ── Check existing token ──
     if (token) {
         api('GET', '/api/auth/verify').then(function(data) {
+            if (data.valid && data.role === 'washer') { window.location.href = '/laveur'; return; }
             if (data.valid) {
+                if (data.name) document.getElementById('adminName').textContent = data.name;
                 document.getElementById('loginOverlay').classList.add('hidden');
                 document.getElementById('adminLayout').classList.add('active');
                 loadDashboard();

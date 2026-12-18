@@ -106,7 +106,7 @@ function promptHidden(query) {
   } else {
     await runSql('UPDATE admin_users SET password_hash = ? WHERE id = ?', [hash, user.id]);
     // Invalide les sessions existantes de cet utilisateur
-    const killed = await runSql('DELETE FROM sessions WHERE admin_id = ?', [user.id]);
+    const killed = await runSql("DELETE FROM sessions WHERE admin_id = ? AND (role = 'admin' OR role IS NULL)", [user.id]);
     console.log(`✅ Mot de passe de "${USERNAME}" mis à jour.`);
     console.log(killed ? '   Sessions existantes invalidées.' : '   Aucune session active.');
   }

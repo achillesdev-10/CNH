@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Espace laveur | CNH Service</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+        html,body{max-width:100%;overflow-x:clip}
+        body{font-family:'Inter',sans-serif;font-size:16px;line-height:1.55;color:#1e293b;background:#f0f4f8;min-height:100vh;padding-bottom:env(safe-area-inset-bottom,0px)}
+        :root{--blue:#0ea5e9;--blue-dark:#0284c7;--navy:#0f172a;--slate:#1e293b;--gray-100:#f1f5f9;--gray-200:#e2e8f0;--gray-300:#cbd5e1;--gray-400:#94a3b8;--gray-500:#64748b;--white:#fff;--green:#10b981;--green-dark:#059669;--red:#ef4444;--amber:#f59e0b;--violet:#7c3aed;--radius:16px}
+        button,input{font-family:'Inter',sans-serif}
+        a{color:var(--blue);text-decoration:none}
+        button:focus-visible,input:focus-visible{outline:3px solid rgba(14,165,233,.45);outline-offset:2px}
+
+        .wrap{width:100%;max-width:560px;margin:0 auto;padding:0 14px}
+
+        /* ── Connexion ── */
+        .login-view{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 14px;background:linear-gradient(160deg,#0f172a 0%,#0c3a5c 55%,#0ea5e9 140%)}
+        .login-card{width:100%;max-width:400px;background:var(--white);border-radius:22px;padding:34px 26px;box-shadow:0 24px 60px rgba(2,6,23,.35);text-align:center}
+        .logo{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:18px}
+        .logo svg{width:44px;height:44px}
+        .logo strong{font-size:1.15rem;font-weight:800;color:var(--navy);letter-spacing:-.4px;line-height:1.1;text-align:left}
+        .logo strong span{display:block;font-size:.6rem;font-weight:600;color:var(--gray-400);letter-spacing:.6px;text-transform:uppercase}
+        .login-card h1{font-size:1.45rem;font-weight:800;color:var(--navy);margin-bottom:4px}
+        .login-card .sub{font-size:.88rem;color:var(--gray-500);margin-bottom:24px}
+        .field{text-align:left;margin-bottom:14px}
+        .field label{display:block;font-size:.8rem;font-weight:600;color:var(--slate);margin-bottom:6px}
+        .field input{width:100%;padding:14px 15px;border:2px solid var(--gray-200);border-radius:12px;font-size:1rem;background:var(--gray-100);transition:all .2s ease}
+        .field input:focus{border-color:var(--blue);outline:none;background:var(--white);box-shadow:0 0 0 4px rgba(14,165,233,.1)}
+        .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:12px;padding:14px 18px;font-size:.95rem;font-weight:700;cursor:pointer;transition:transform .15s ease,box-shadow .2s ease;min-height:48px;width:100%}
+        .btn:active{transform:scale(.98)}
+        .btn:disabled{opacity:.55;cursor:not-allowed}
+        .btn-primary{background:linear-gradient(135deg,var(--blue),var(--blue-dark));color:var(--white);box-shadow:0 6px 16px rgba(14,165,233,.3)}
+        .btn-success{background:linear-gradient(135deg,var(--green),var(--green-dark));color:var(--white);box-shadow:0 6px 16px rgba(16,185,129,.28)}
+        .btn-neutral{background:var(--gray-100);color:var(--slate);border:1px solid var(--gray-200);width:auto;min-height:40px;padding:8px 14px;font-size:.82rem;border-radius:10px}
+        .btn-icon{width:40px;min-height:40px;padding:0;background:rgba(255,255,255,.14);color:var(--white);border-radius:10px}
+        .login-error{display:none;background:rgba(239,68,68,.08);color:#b91c1c;border-radius:10px;padding:10px 12px;font-size:.82rem;font-weight:600;margin-bottom:12px;text-align:left}
+        .login-error.show{display:block}
+        .login-card .btn-primary{margin-top:6px}
+
+        /* ── Application ── */
+        .app-view{display:none;min-height:100vh}
+        .app-view.active{display:block}
+        .login-view.hidden{display:none}
+        .topbar{position:sticky;top:0;z-index:50;background:var(--navy);color:var(--white);padding:calc(12px + env(safe-area-inset-top,0px)) 0 12px;box-shadow:0 4px 18px rgba(2,6,23,.18)}
+        .topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px}
+        .topbar .who{display:flex;align-items:center;gap:10px;min-width:0}
+        .topbar .avatar{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--blue),var(--blue-dark));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.95rem;flex-shrink:0}
+        .topbar .who div{min-width:0}
+        .topbar .who strong{display:block;font-size:.95rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .topbar .who span{display:block;font-size:.68rem;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+        .topbar .actions{display:flex;gap:8px;flex-shrink:0}
+        .main{padding:16px 0 40px}
+
+        .toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+        .tabs{display:flex;background:var(--white);border:1px solid var(--gray-200);border-radius:12px;padding:4px;flex:1;max-width:300px}
+        .tab{flex:1;border:none;background:none;padding:9px 10px;border-radius:9px;font-size:.82rem;font-weight:700;color:var(--gray-500);cursor:pointer}
+        .tab.active{background:linear-gradient(135deg,var(--blue),var(--blue-dark));color:var(--white);box-shadow:0 3px 10px rgba(14,165,233,.25)}
+        .tab .count{font-weight:600;opacity:.85}
+
+        .missions{display:flex;flex-direction:column;gap:14px}
+        .mission{background:var(--white);border:1px solid var(--gray-200);border-radius:var(--radius);box-shadow:0 4px 16px rgba(15,23,42,.05);overflow:hidden}
+        .mission-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;border-bottom:1px solid var(--gray-100);flex-wrap:wrap}
+        .when{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--navy);font-size:.95rem}
+        .when i{color:var(--blue)}
+        .when small{font-weight:600;color:var(--gray-500);font-size:.78rem}
+        .badge{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:20px;font-size:.72rem;font-weight:700;letter-spacing:.2px}
+        .badge::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+        .badge.assigned{background:rgba(14,165,233,.1);color:#0284c7}
+        .badge.accepted{background:rgba(16,185,129,.12);color:#047857}
+        .badge.en_route{background:rgba(245,158,11,.14);color:#b45309}
+        .badge.arrived{background:rgba(124,58,237,.12);color:#6d28d9}
+        .badge.completed{background:rgba(5,150,105,.14);color:#065f46}
+        .badge.cancelled{background:rgba(239,68,68,.1);color:#b91c1c}
+        .mission-body{padding:14px 16px}
+        .svc{font-size:1.05rem;font-weight:800;color:var(--navy);margin-bottom:2px}
+        .ref{font-size:.72rem;color:var(--gray-400);font-weight:600;margin-bottom:12px}
+        .info{display:flex;flex-direction:column;gap:9px;margin-bottom:14px}
+        .info-row{display:flex;gap:10px;font-size:.88rem;align-items:flex-start}
+        .info-row > i{width:18px;text-align:center;color:var(--blue);margin-top:3px;flex-shrink:0}
+        .info-row .k{display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.4px;color:var(--gray-400);font-weight:700}
+        .info-row .v{color:var(--slate);font-weight:500;word-break:break-word}
+        .info-row a{font-weight:700}
+        .money{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--gray-100);border-radius:12px;padding:11px 14px;margin-bottom:12px}
+        .money span{font-size:.8rem;color:var(--gray-500);font-weight:600}
+        .money strong{font-size:1.05rem;color:var(--blue);font-weight:800}
+        .note{background:rgba(245,158,11,.09);border:1px solid rgba(245,158,11,.25);color:#92400e;border-radius:10px;padding:10px 12px;font-size:.82rem;line-height:1.45;margin-bottom:12px;word-break:break-word}
+        .note strong{display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.4px;margin-bottom:2px}
+        .mission-foot{padding:0 16px 16px}
+        .status-line{font-size:.8rem;color:var(--gray-500);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+        .empty{background:var(--white);border:1px dashed var(--gray-300);border-radius:var(--radius);padding:42px 20px;text-align:center;color:var(--gray-400)}
+        .empty i{font-size:2rem;display:block;margin-bottom:10px;opacity:.6}
+        .empty p{font-size:.9rem}
+        .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,120px);background:var(--navy);color:var(--white);padding:12px 20px;border-radius:14px;font-size:.86rem;font-weight:600;box-shadow:0 10px 30px rgba(2,6,23,.3);transition:transform .3s ease,opacity .3s ease;opacity:0;z-index:100;max-width:calc(100vw - 32px);text-align:center}
+        .toast.show{transform:translate(-50%,0);opacity:1}
+        .toast.success{background:var(--green-dark)}
+        .toast.error{background:#b91c1c}
+        .loading{text-align:center;color:var(--gray-400);padding:40px 0;font-size:.9rem}
+    </style>
+</head>
+<body>
+    <!-- Connexion -->
+    <div class="login-view" id="loginView">
+        <div class="login-card">
+            <div class="logo">
+                <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <rect width="48" height="48" rx="14" fill="url(#lg)"/>
+                    <path d="M12 32V16h4v12h8v4H12z" fill="white"/>
+                    <path d="M26 32V16l10 8-10 8z" fill="white" opacity=".85"/>
+                    <circle cx="36" cy="14" r="3" fill="#38bdf8"/>
+                    <defs><linearGradient id="lg" x1="0" y1="0" x2="48" y2="48"><stop stop-color="#0ea5e9"/><stop offset="1" stop-color="#0369a1"/></linearGradient></defs>
+                </svg>
+                <strong>CNH Service<span>Espace laveur</span></strong>
+            </div>
+            <h1>Connexion</h1>
+            <p class="sub">Connectez-vous pour voir vos missions.</p>
+            <div class="login-error" id="loginError" role="alert"></div>
+            <div class="field"><label for="wUser">Nom d'utilisateur</label><input type="text" id="wUser" autocomplete="username" autocapitalize="none" placeholder="jean"></div>
+            <div class="field"><label for="wPass">Mot de passe</label><input type="password" id="wPass" autocomplete="current-password" placeholder="••••••••"></div>
+            <button type="button" class="btn btn-primary" id="loginBtn"><i class="fas fa-right-to-bracket"></i> Se connecter</button>
+        </div>
+    </div>
+
+    <!-- Missions -->
+    <div class="app-view" id="appView">
+        <div class="topbar">
+            <div class="wrap">
+                <div class="who">
+                    <div class="avatar" id="washerInitial">L</div>
+                    <div><strong id="washerName">Laveur</strong><span>Mes missions</span></div>
+                </div>
+                <div class="actions">
+                    <button type="button" class="btn btn-icon" id="refreshBtn" title="Rafraîchir" aria-label="Rafraîchir les missions"><i class="fas fa-rotate"></i></button>
+                    <button type="button" class="btn btn-icon" id="logoutBtn" title="Déconnexion" aria-label="Déconnexion"><i class="fas fa-right-from-bracket"></i></button>
+                </div>
+            </div>
+        </div>
+        <div class="main">
+            <div class="wrap">
+                <div class="toolbar">
+                    <div class="tabs" role="tablist">
+                        <button type="button" class="tab active" id="tabTodo" role="tab" aria-selected="true">À faire</button>
+                        <button type="button" class="tab" id="tabHistory" role="tab" aria-selected="false">Terminées</button>
+                    </div>
+                </div>
+                <div class="missions" id="missionsList"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+    (function() {
+        var API = '';
+        var TOKEN_KEY = 'cnh_washer_token';
+        var token = localStorage.getItem(TOKEN_KEY);
+        var missions = [];
+        var currentTab = 'todo';
+        var washerName = '';
+        var STATUS_LABELS = { assigned: 'Assignée', accepted: 'Acceptée', en_route: 'En route', arrived: 'Sur place', completed: 'Terminée' };
+        var NEXT_ACTION = {
+            assigned: { status: 'accepted', label: 'Accepter la mission', icon: 'fa-hand', cls: 'btn-primary' },
+            accepted: { status: 'en_route', label: 'Je pars (en route)', icon: 'fa-car-side', cls: 'btn-primary' },
+            en_route: { status: 'arrived', label: 'Je suis arrivé', icon: 'fa-location-dot', cls: 'btn-primary' },
+            arrived: { status: 'completed', label: 'Marquer terminée', icon: 'fa-flag-checkered', cls: 'btn-success' }
+        };
+
+        function esc(s) {
+            return String(s == null ? '' : s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+        function fmtMoney(v) {
+            if (v === null || v === undefined || v === '') return 'Sur devis';
+            var n = Number(v);
+            if (!isFinite(n)) return 'Sur devis';
+            return (Math.round(n * 100) % 100 === 0 ? String(Math.round(n)) : n.toFixed(2).replace('.', ',')) + ' $';
+        }
+        var MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+        var DAYS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+        function parseDate(str) {
+            var p = String(str || '').split('-');
+            return new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+        }
+        function todayMidnight() {
+            var d = new Date(); d.setHours(0, 0, 0, 0); return d;
+        }
+        function fmtDay(str) {
+            var d = parseDate(str);
+            if (isNaN(d.getTime())) return str || '—';
+            var t = todayMidnight();
+            var diff = Math.round((d.getTime() - t.getTime()) / 86400000);
+            var label = DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
+            if (diff === 0) return 'Aujourd\'hui · ' + label;
+            if (diff === 1) return 'Demain · ' + label;
+            return label;
+        }
+        function fmtTime(str) {
+            return (!str || str === 'À convenir') ? 'Heure à convenir' : str;
+        }
+        function toast(msg, type) {
+            var t = document.getElementById('toast');
+            t.textContent = msg;
+            t.className = 'toast show' + (type ? ' ' + type : '');
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(function() { t.className = 'toast' + (type ? ' ' + type : ''); }, 2800);
+        }
+
+        // ── Vues ──
+        function showLogin() {
+            document.getElementById('loginView').classList.remove('hidden');
+            document.getElementById('appView').classList.remove('active');
+        }
+        function showApp() {
+            document.getElementById('loginView').classList.add('hidden');
+            document.getElementById('appView').classList.add('active');
+            var initial = (washerName || 'L').trim().charAt(0).toUpperCase() || 'L';
+            document.getElementById('washerInitial').textContent = initial;
+            document.getElementById('washerName').textContent = washerName || 'Laveur';
+        }
+
+        // ── API ──
+        function api(method, path, body) {
+            var opts = { method: method, headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token } };
+            if (body) opts.body = JSON.stringify(body);
+            return fetch(API + path, opts).then(function(r) {
+                if (r.status === 401) {
+                    clearSession();
+                    showLogin();
+                    throw new Error('Session expirée');
+                }
+                return r.json().then(function(data) {
+                    if (!r.ok) { throw new Error((data && data.error) || 'Erreur serveur'); }
+                    return data;
+                });
+            });
+        }
+        function clearSession() {
+            token = null;
+            missions = [];
+            localStorage.removeItem(TOKEN_KEY);
+        }
+
+        // ── Connexion ──
+        function loginError(msg) {
+            var el = document.getElementById('loginError');
+            el.textContent = msg || '';
+            el.classList.toggle('show', !!msg);
+        }
+        function login() {
+            var username = document.getElementById('wUser').value.trim();
+            var password = document.getElementById('wPass').value;
+            if (!username || !password) { loginError('Entrez votre nom d\'utilisateur et votre mot de passe.'); return; }
+            var btn = document.getElementById('loginBtn');
+            btn.disabled = true;
+            loginError('');
+            fetch(API + '/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: username, password: password })
+            }).then(function(r) { return r.json().then(function(data) { return { ok: r.ok, data: data }; }); })
+            .then(function(res) {
+                if (!res.ok || !res.data.token) {
+                    loginError((res.data && res.data.error) || 'Identifiants incorrects.');
+                    return;
+                }
+                if (res.data.role === 'admin') {
+                    window.location.href = '/admin';
+                    return;
+                }
+                if (res.data.role !== 'washer') {
+                    loginError('Ce compte n\'est pas un compte laveur.');
+                    return;
+                }
+                token = res.data.token;
+                washerName = res.data.name || username;
+                localStorage.setItem(TOKEN_KEY, token);
+                document.getElementById('wPass').value = '';
+                showApp();
+                loadMissions();
+            }).catch(function() {
+                loginError('Erreur réseau. Réessayez.');
+            }).finally(function() {
+                btn.disabled = false;
+            });
+        }
+        document.getElementById('loginBtn').addEventListener('click', login);
+        document.getElementById('wPass').addEventListener('keydown', function(e) { if (e.key === 'Enter') login(); });
+        document.getElementById('wUser').addEventListener('keydown', function(e) { if (e.key === 'Enter') document.getElementById('wPass').focus(); });
+
+        document.getElementById('logoutBtn').addEventListener('click', function() {
+            var done = function() { clearSession(); showLogin(); };
+            api('POST', '/api/auth/logout').then(done).catch(done);
+        });
+        document.getElementById('refreshBtn').addEventListener('click', function() { loadMissions(); });
+
+        // ── Onglets ──
+        function setTab(tab) {
+            currentTab = tab;
+            var todo = tab === 'todo';
+            document.getElementById('tabTodo').classList.toggle('active', todo);
+            document.getElementById('tabTodo').setAttribute('aria-selected', todo ? 'true' : 'false');
+            document.getElementById('tabHistory').classList.toggle('active', !todo);
+            document.getElementById('tabHistory').setAttribute('aria-selected', todo ? 'false' : 'true');
+            render();
+        }
+        document.getElementById('tabTodo').addEventListener('click', function() { setTab('todo'); });
+        document.getElementById('tabHistory').addEventListener('click', function() { setTab('history'); });
+
+        // ── Missions ──
+        function loadMissions() {
+            var box = document.getElementById('missionsList');
+            box.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i> Chargement des missions…</div>';
+            api('GET', '/api/washer/missions').then(function(list) {
+                missions = Array.isArray(list) ? list : [];
+                render();
+            }).catch(function(err) {
+                if (token) box.innerHTML = '<div class="empty"><i class="fas fa-triangle-exclamation"></i><p>' + esc(err.message || 'Impossible de charger les missions.') + '</p></div>';
+            });
+        }
+
+        function isHistory(m) {
+            return m.mission_status === 'completed' || m.status === 'cancelled';
+        }
+
+        function missionHtml(m) {
+            var status = m.status === 'cancelled' ? 'cancelled' : (m.mission_status || 'assigned');
+            var statusLabel = m.status === 'cancelled' ? 'Annulée' : (STATUS_LABELS[status] || status);
+            var addressFull = [m.address, m.city, m.postal_code].filter(Boolean).join(', ');
+            var phoneRaw = String(m.phone || '').replace(/[^0-9+]/g, '');
+            var html = '<article class="mission" data-mission-id="' + m.id + '">';
+            html += '<div class="mission-head"><div class="when"><i class="fas fa-calendar-day"></i> ' + esc(fmtDay(m.reservation_date)) + ' <small>' + esc(fmtTime(m.reservation_time)) + '</small></div>';
+            html += '<span class="badge ' + esc(status) + '">' + esc(statusLabel) + '</span></div>';
+            html += '<div class="mission-body">';
+            html += '<div class="svc">' + esc(m.service) + '</div><div class="ref">Réservation #' + m.id + '</div>';
+            html += '<div class="info">';
+            html += '<div class="info-row"><i class="fas fa-user"></i><div><span class="k">Client</span><span class="v">' + esc(m.name) + '</span></div></div>';
+            html += '<div class="info-row"><i class="fas fa-phone"></i><div><span class="k">Téléphone</span><span class="v">' + (phoneRaw ? '<a href="tel:' + esc(phoneRaw) + '">' + esc(m.phone) + '</a>' : '—') + '</span></div></div>';
+            html += '<div class="info-row"><i class="fas fa-location-dot"></i><div><span class="k">Adresse</span><span class="v">' + esc(addressFull || '—') + '</span></div></div>';
+            html += '<div class="info-row"><i class="fas fa-car"></i><div><span class="k">Véhicule</span><span class="v">' + esc(m.vehicle_type || '—') + (m.vehicle_plate ? ' · ' + esc(m.vehicle_plate) : '') + '</span></div></div>';
+            if (m.extras) {
+                html += '<div class="info-row"><i class="fas fa-plus-circle"></i><div><span class="k">Options</span><span class="v">' + esc(m.extras) + '</span></div></div>';
+            }
+            html += '</div>';
+            html += '<div class="money"><span>Montant estimé</span><strong>' + esc(fmtMoney(m.price_total)) + '</strong></div>';
+            if (m.notes) {
+                html += '<div class="note"><strong>Notes du client</strong>' + esc(m.notes) + '</div>';
+            }
+            html += '</div>';
+            html += '<div class="mission-foot">';
+            if (m.status === 'cancelled') {
+                html += '<div class="status-line"><i class="fas fa-ban" style="color:var(--red)"></i> Cette réservation a été annulée.</div>';
+            } else if (m.mission_status === 'completed') {
+                html += '<div class="status-line"><i class="fas fa-circle-check" style="color:var(--green)"></i> Mission terminée. Merci !</div>';
+            } else {
+                var next = NEXT_ACTION[status] || NEXT_ACTION.assigned;
+                html += '<div class="status-line"><i class="fas fa-circle-info"></i> Statut actuel : <strong>' + esc(statusLabel) + '</strong></div>';
+                if (m.reservation_time && m.reservation_time !== 'À convenir' && status !== 'arrived' && status !== 'en_route') {
+                    html += '<button type="button" class="btn" style="background:none;border:1px solid var(--gray-200);color:var(--slate);margin-bottom:8px" data-mission-action="arrived" data-id="' + m.id + '"><i class="fas fa-forward"></i> Passer directement à « Sur place »</button>';
+                }
+                html += '<button type="button" class="btn ' + next.cls + '" data-mission-action="' + next.status + '" data-id="' + m.id + '"><i class="fas ' + next.icon + '"></i> ' + next.label + '</button>';
+            }
+            html += '</div></article>';
+            return html;
+        }
+
+        function render() {
+            var box = document.getElementById('missionsList');
+            var list = missions.filter(function(m) { return currentTab === 'todo' ? !isHistory(m) : isHistory(m); });
+            if (currentTab === 'history') list = list.slice().sort(function(a, b) {
+                return String(b.reservation_date).localeCompare(String(a.reservation_date));
+            });
+            document.getElementById('tabTodo').innerHTML = 'À faire <span class="count">(' + missions.filter(function(m) { return !isHistory(m); }).length + ')</span>';
+            document.getElementById('tabHistory').innerHTML = 'Terminées <span class="count">(' + missions.filter(isHistory).length + ')</span>';
+            if (!list.length) {
+                box.innerHTML = '<div class="empty"><i class="fas fa-clipboard-check"></i><p>' + (currentTab === 'todo' ? 'Aucune mission à faire pour le moment.' : 'Aucune mission terminée.') + '</p></div>';
+                return;
+            }
+            box.innerHTML = list.map(missionHtml).join('');
+        }
+
+        // ── Changer le statut d'une mission ──
+        document.getElementById('missionsList').addEventListener('click', function(e) {
+            if (!e.target || !e.target.closest) return;
+            var btn = e.target.closest('[data-mission-action]');
+            if (!btn || btn.disabled) return;
+            var id = parseInt(btn.getAttribute('data-id'), 10);
+            var status = btn.getAttribute('data-mission-action');
+            if (!id || !status) return;
+            btn.disabled = true;
+            api('PATCH', '/api/washer/missions/' + id, { mission_status: status }).then(function() {
+                for (var i = 0; i < missions.length; i++) {
+                    if (missions[i].id === id) missions[i].mission_status = status;
+                }
+                render();
+                toast(status === 'completed' ? 'Mission terminée. Beau travail !' : 'Statut mis à jour.', 'success');
+            }).catch(function(err) {
+                btn.disabled = false;
+                toast(err.message || 'Erreur réseau.', 'error');
+            });
+        });
+
+        // ── Démarrage ──
+        if (token) {
+            fetch(API + '/api/auth/verify', { headers: { 'Authorization': 'Bearer ' + token } })
+                .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+                .then(function(res) {
+                    if (res.ok && res.data.valid && res.data.role === 'washer') {
+                        washerName = res.data.name || 'Laveur';
+                        showApp();
+                        loadMissions();
+                    } else if (res.ok && res.data.valid && res.data.role === 'admin') {
+                        window.location.href = '/admin';
+                    } else {
+                        clearSession();
+                        showLogin();
+                    }
+                }).catch(function() { showLogin(); });
+        } else {
+            showLogin();
+        }
+    })();
+    </script>
+</body>
+</html>

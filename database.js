@@ -24,6 +24,16 @@ const SCHEMA = [
     password_hash TEXT NOT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   )`,
+  `CREATE TABLE IF NOT EXISTS washers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    email TEXT,
+    phone TEXT,
+    username TEXT UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL,
+    active INTEGER DEFAULT 1,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`,
   `CREATE TABLE IF NOT EXISTS contacts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
@@ -93,6 +103,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS sessions (
     token TEXT PRIMARY KEY,
     admin_id INTEGER NOT NULL,
+    role TEXT DEFAULT 'admin',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   )`
 ];
@@ -261,6 +272,9 @@ async function migrate() {
   await addColumnIfMissing('contacts', 'consent_at', 'TEXT');
   await addColumnIfMissing('reservations', 'consent_at', 'TEXT');
   await addColumnIfMissing('testimonials', 'consent_at', 'TEXT');
+  await addColumnIfMissing('reservations', 'washer_id', 'INTEGER');
+  await addColumnIfMissing('reservations', 'mission_status', 'TEXT');
+  await addColumnIfMissing('sessions', 'role', "TEXT DEFAULT 'admin'");
 }
 
 async function migrateIndexes() {
