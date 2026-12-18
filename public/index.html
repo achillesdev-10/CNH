@@ -115,9 +115,12 @@
 
         /* ── Hero ── */
         .hero{min-height:100svh;background:linear-gradient(155deg,#0b1220 0%,#0c2c47 48%,#075985 100%);display:flex;align-items:center;text-align:center;color:var(--white);position:relative;overflow:hidden;padding-top:calc(var(--header-height, 70px) + env(safe-area-inset-top,0px) + 24px)}
-        .hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 12% 25%,rgba(14,165,233,.28),transparent 55%),radial-gradient(ellipse at 90% 85%,rgba(56,189,248,.16),transparent 50%);pointer-events:none}
-        .hero::after{content:'';position:absolute;bottom:0;left:0;right:0;height:140px;background:linear-gradient(to top,var(--gray-100),transparent);pointer-events:none}
-        .hero-content{position:relative;z-index:1;padding:calc(var(--header-height, 70px) + var(--safe-top) + 24px) 0 60px}
+        .hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;opacity:0;transition:opacity 1.2s ease;pointer-events:none}
+        .hero-video.ready{opacity:.6}
+        .hero::before{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(5,12,24,.78) 0%,rgba(8,28,48,.64) 52%,rgba(7,89,133,.58) 100%),radial-gradient(ellipse at 12% 25%,rgba(14,165,233,.22),transparent 55%),radial-gradient(ellipse at 90% 85%,rgba(56,189,248,.14),transparent 50%);pointer-events:none}
+        .hero::after{content:'';position:absolute;bottom:0;left:0;right:0;height:140px;z-index:2;background:linear-gradient(to top,var(--gray-100),transparent);pointer-events:none}
+        .hero-content{position:relative;z-index:3;padding:calc(var(--header-height, 70px) + var(--safe-top) + 24px) 0 60px}
+        @media(prefers-reduced-motion:reduce){.hero-video{display:none}}
         .hero-grid{display:grid;grid-template-columns:1fr;gap:48px;align-items:center}
         .hero-grid>*,.about-grid>*{min-width:0}
         .hero-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.2);padding:10px 22px;border-radius:50px;font-size:.85rem;font-weight:500;margin-bottom:28px;animation:fadeSlideUp .8s ease .2s both}
@@ -556,6 +559,9 @@
     <div class="mobile-overlay" id="mobileOverlay"></div>
 
     <section class="hero" id="accueil">
+        <video class="hero-video" id="heroVideo" muted loop playsinline preload="none" poster="/videos/hero-poster.jpg" aria-hidden="true" tabindex="-1">
+            <source data-src="/videos/hero-cnh.mp4" type="video/mp4">
+        </video>
         <div class="hero-content container">
             <div class="hero-grid">
                 <div class="hero-text">
@@ -1528,5 +1534,28 @@
             <span>Appeler</span>
         </a>
     </div>
+
+    <script>
+    // Vidéo de fond du hero : chargée seulement si l'appareil et le réseau le permettent.
+    (function() {
+        var video = document.getElementById('heroVideo');
+        if (!video) return;
+        var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        var slowOrSave = conn && (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || ''));
+        if (reduceMotion || slowOrSave) { video.style.display = 'none'; return; }
+        var source = video.querySelector('source');
+        if (!source || !source.getAttribute('data-src')) return;
+        video.muted = true;
+        video.addEventListener('playing', function() { video.classList.add('ready'); }, { once: true });
+        video.addEventListener('error', function() { video.style.display = 'none'; }, { once: true });
+        source.setAttribute('src', source.getAttribute('data-src'));
+        video.load();
+        var playPromise = video.play();
+        if (playPromise && playPromise.catch) {
+            playPromise.catch(function() { video.classList.remove('ready'); });
+        }
+    })();
+    </script>
 </body>
 </html>
