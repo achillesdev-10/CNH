@@ -14,6 +14,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
     <style>
         *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
         html,body{max-width:100%;overflow-x:clip}
@@ -107,6 +108,26 @@
         .toast.success{background:var(--green-dark)}
         .toast.error{background:#b91c1c}
         .loading{text-align:center;color:var(--gray-400);padding:40px 0;font-size:.9rem}
+
+        /* ── Carte & position (GPS) ── */
+        .card-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+        .card-links .btn{flex:1;min-width:132px;font-size:.8rem;min-height:44px;padding:10px 12px}
+        .share-on{display:flex;align-items:center;gap:8px;background:rgba(16,185,129,.1);color:#047857;border:1px solid rgba(16,185,129,.25);border-radius:10px;padding:9px 12px;font-size:.8rem;font-weight:700;margin-bottom:10px}
+        .share-on i{animation:pulse 1.6s infinite}
+        @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+        .sheet-overlay{position:fixed;inset:0;background:rgba(2,6,23,.55);backdrop-filter:blur(3px);z-index:200;display:flex;align-items:flex-end;justify-content:center;opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s ease}
+        .sheet-overlay.open{opacity:1;visibility:visible}
+        .sheet{width:100%;max-width:560px;background:var(--white);border-radius:22px 22px 0 0;max-height:92vh;overflow-y:auto;padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px));transform:translateY(30px);transition:transform .25s ease}
+        .sheet-overlay.open .sheet{transform:translateY(0)}
+        .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+        .sheet-head h2{font-size:1.05rem;font-weight:800;color:var(--navy)}
+        .sheet-close{width:40px;height:40px;border:none;border-radius:10px;background:var(--gray-100);color:var(--slate);font-size:1rem;cursor:pointer}
+        .map-address{font-size:.84rem;color:var(--gray-500);margin-bottom:10px;line-height:1.45}
+        .mission-map{width:100%;height:280px;border-radius:14px;background:var(--gray-100);border:1px solid var(--gray-200);z-index:1}
+        .map-status{font-size:.8rem;color:var(--gray-500);margin:10px 0 12px;min-height:20px}
+        .sheet-actions{display:flex;flex-direction:column;gap:10px}
+        .sheet-actions .btn-neutral{width:100%;min-height:46px;font-size:.88rem;justify-content:center}
+        @media(min-width:600px){.sheet-overlay{align-items:center;padding:20px}.sheet{border-radius:22px;max-width:520px}}
     </style>
 </head>
 <body>
@@ -159,8 +180,28 @@
         </div>
     </div>
 
+    <!-- Carte & partage de position -->
+    <div class="sheet-overlay" id="mapOverlay" role="dialog" aria-modal="true" aria-labelledby="mapTitle">
+        <div class="sheet">
+            <div class="sheet-head">
+                <h2 id="mapTitle">Carte de la mission</h2>
+                <button type="button" class="sheet-close" id="mapClose" aria-label="Fermer la carte"><i class="fas fa-xmark"></i></button>
+            </div>
+            <div class="sheet-body">
+                <div class="map-address" id="mapAddress"></div>
+                <div id="missionMap" class="mission-map"></div>
+                <div class="map-status" id="mapStatus" aria-live="polite"></div>
+                <div class="sheet-actions">
+                    <button type="button" class="btn btn-primary" id="shareLocBtn"><i class="fas fa-location-arrow"></i> Partager ma position</button>
+                    <button type="button" class="btn btn-neutral" id="copyTrackBtn"><i class="fas fa-link"></i> Copier le lien de suivi client</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
     <script>
     (function() {
         var API = '';
@@ -176,6 +217,8 @@
             en_route: { status: 'arrived', label: 'Je suis arrivé', icon: 'fa-location-dot', cls: 'btn-primary' },
             arrived: { status: 'completed', label: 'Marquer terminée', icon: 'fa-flag-checkered', cls: 'btn-success' }
         };
+        var shareState = { missionId: null, watchId: null, lastSentAt: 0, lastPos: null };
+        var mapState = { missionId: null, map: null, destMarker: null, washerMarker: null, data: null };
 
         function esc(s) {
             return String(s == null ? '' : s)
@@ -301,7 +344,12 @@
         document.getElementById('wUser').addEventListener('keydown', function(e) { if (e.key === 'Enter') document.getElementById('wPass').focus(); });
 
         document.getElementById('logoutBtn').addEventListener('click', function() {
-            var done = function() { clearSession(); showLogin(); };
+            var done = function() {
+                stopSharing(true);
+                closeMap();
+                clearSession();
+                showLogin();
+            };
             api('POST', '/api/auth/logout').then(done).catch(done);
         });
         document.getElementById('refreshBtn').addEventListener('click', function() { loadMissions(); });
@@ -366,11 +414,18 @@
                 html += '<div class="status-line"><i class="fas fa-circle-check" style="color:var(--green)"></i> Mission terminée. Merci !</div>';
             } else {
                 var next = NEXT_ACTION[status] || NEXT_ACTION.assigned;
+                if (shareState.missionId === m.id && shareState.watchId != null) {
+                    html += '<div class="share-on"><i class="fas fa-satellite-dish"></i> Partage GPS actif</div>';
+                }
                 html += '<div class="status-line"><i class="fas fa-circle-info"></i> Statut actuel : <strong>' + esc(statusLabel) + '</strong></div>';
                 if (m.reservation_time && m.reservation_time !== 'À convenir' && status !== 'arrived' && status !== 'en_route') {
                     html += '<button type="button" class="btn" style="background:none;border:1px solid var(--gray-200);color:var(--slate);margin-bottom:8px" data-mission-action="arrived" data-id="' + m.id + '"><i class="fas fa-forward"></i> Passer directement à « Sur place »</button>';
                 }
                 html += '<button type="button" class="btn ' + next.cls + '" data-mission-action="' + next.status + '" data-id="' + m.id + '"><i class="fas ' + next.icon + '"></i> ' + next.label + '</button>';
+                html += '<div class="card-links">';
+                html += '<button type="button" class="btn btn-neutral" data-open-map="' + m.id + '"><i class="fas fa-map-location-dot"></i> Carte & position</button>';
+                if (m.tracking_token) html += '<button type="button" class="btn btn-neutral" data-copy-track="' + esc(m.tracking_token) + '"><i class="fas fa-link"></i> Lien de suivi</button>';
+                html += '</div>';
             }
             html += '</div></article>';
             return html;
@@ -394,6 +449,10 @@
         // ── Changer le statut d'une mission ──
         document.getElementById('missionsList').addEventListener('click', function(e) {
             if (!e.target || !e.target.closest) return;
+            var openBtn = e.target.closest('[data-open-map]');
+            if (openBtn) { openMap(parseInt(openBtn.getAttribute('data-open-map'), 10)); return; }
+            var copyBtn = e.target.closest('[data-copy-track]');
+            if (copyBtn) { copyTracking(copyBtn.getAttribute('data-copy-track')); return; }
             var btn = e.target.closest('[data-mission-action]');
             if (!btn || btn.disabled) return;
             var id = parseInt(btn.getAttribute('data-id'), 10);
@@ -404,12 +463,233 @@
                 for (var i = 0; i < missions.length; i++) {
                     if (missions[i].id === id) missions[i].mission_status = status;
                 }
+                // Arrêt immédiat du partage GPS au signal d'arrivée ou à la fin
+                if (status === 'arrived' || status === 'completed') {
+                    if (shareState.missionId === id) stopSharing(true);
+                    if (mapState.missionId === id) closeMap();
+                }
                 render();
                 toast(status === 'completed' ? 'Mission terminée. Beau travail !' : 'Statut mis à jour.', 'success');
             }).catch(function(err) {
                 btn.disabled = false;
                 toast(err.message || 'Erreur réseau.', 'error');
             });
+        });
+
+        // ── Copie du lien de suivi client ──
+        function copyText(text) {
+            if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+            return new Promise(function(resolve, reject) {
+                try {
+                    var ta = document.createElement('textarea');
+                    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+                    document.body.appendChild(ta); ta.select();
+                    var ok = document.execCommand('copy');
+                    document.body.removeChild(ta);
+                    if (ok) resolve(); else reject(new Error('copy'));
+                } catch (err) { reject(err); }
+            });
+        }
+        function copyTracking(token) {
+            if (!token) return;
+            copyText(window.location.origin + '/suivi/' + token).then(function() {
+                toast('Lien de suivi copié. Envoyez-le au client.', 'success');
+            }).catch(function() {
+                toast('Copie impossible sur cet appareil.', 'error');
+            });
+        }
+
+        // ── Carte de la mission (Leaflet / OpenStreetMap) ──
+        function timeAgo(iso) {
+            if (!iso) return '';
+            var t = /Z$/.test(iso) ? new Date(iso).getTime() : new Date(String(iso).replace(' ', 'T') + 'Z').getTime();
+            if (!isFinite(t)) return '';
+            var s = Math.max(0, Math.round((Date.now() - t) / 1000));
+            if (s < 45) return 'à l\'instant';
+            if (s < 3600) return 'il y a ' + Math.round(s / 60) + ' min';
+            return 'il y a ' + Math.round(s / 3600) + ' h';
+        }
+        function openMap(id) {
+            if (!id) return;
+            var m = missions.filter(function(x) { return x.id === id; })[0];
+            if (!m) return;
+            closeMap();
+            mapState.missionId = id;
+            document.getElementById('mapTitle').textContent = 'Carte — mission #' + id;
+            document.getElementById('mapAddress').textContent = [m.address, m.city, m.postal_code].filter(Boolean).join(', ');
+            document.getElementById('mapStatus').textContent = 'Chargement de la carte…';
+            document.getElementById('copyTrackBtn').style.display = m.tracking_token ? '' : 'none';
+            document.getElementById('mapOverlay').classList.add('open');
+            document.body.style.overflow = 'hidden';
+            updateShareButton();
+            var reqId = id;
+            api('GET', '/api/washer/missions/' + id + '/map').then(function(data) {
+                if (mapState.missionId !== reqId) return;
+                mapState.data = data;
+                renderMap(true);
+            }).catch(function(err) {
+                if (mapState.missionId !== reqId) return;
+                document.getElementById('mapStatus').textContent = err.message || 'Carte indisponible.';
+            });
+        }
+        function closeMap() {
+            document.getElementById('mapOverlay').classList.remove('open');
+            document.body.style.overflow = '';
+            mapState.missionId = null;
+            mapState.data = null;
+            if (mapState.map) { mapState.map.remove(); mapState.map = null; }
+            mapState.destMarker = null;
+            mapState.washerMarker = null;
+        }
+        function renderMap(fit) {
+            var d = mapState.data;
+            if (!d) return;
+            var dest = d.destination, washer = d.washer;
+            var container = document.getElementById('missionMap');
+            if (!window.L) {
+                document.getElementById('mapStatus').textContent = 'Carte indisponible (Leaflet non chargé).';
+                return;
+            }
+            if (!mapState.map) {
+                mapState.map = L.map(container, { zoomControl: true }).setView([45.5089, -73.5617], 11);
+                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+                }).addTo(mapState.map);
+            }
+            if (dest) {
+                if (!mapState.destMarker) {
+                    mapState.destMarker = L.circleMarker([dest.lat, dest.lng], {
+                        radius: 10, color: '#0284c7', weight: 3, fillColor: '#0ea5e9', fillOpacity: 0.25
+                    }).addTo(mapState.map).bindTooltip('Adresse du client');
+                } else {
+                    mapState.destMarker.setLatLng([dest.lat, dest.lng]);
+                }
+            }
+            if (washer) {
+                if (!mapState.washerMarker) {
+                    mapState.washerMarker = L.circleMarker([washer.lat, washer.lng], {
+                        radius: 8, color: '#047857', weight: 3, fillColor: '#10b981', fillOpacity: 0.95
+                    }).addTo(mapState.map).bindTooltip('Ma position');
+                } else {
+                    mapState.washerMarker.setLatLng([washer.lat, washer.lng]);
+                }
+            } else if (mapState.washerMarker) {
+                mapState.map.removeLayer(mapState.washerMarker);
+                mapState.washerMarker = null;
+            }
+            if (fit && mapState.map) {
+                if (dest && washer) {
+                    mapState.map.fitBounds([[dest.lat, dest.lng], [washer.lat, washer.lng]], { padding: [36, 36], maxZoom: 15 });
+                } else if (dest) {
+                    mapState.map.setView([dest.lat, dest.lng], 15);
+                } else if (washer) {
+                    mapState.map.setView([washer.lat, washer.lng], 15);
+                }
+            }
+            var statusText = '';
+            if (d.status === 'cancelled') statusText = 'Réservation annulée.';
+            else if (d.mission_status === 'arrived') statusText = 'Position arrêtée : arrivée signalée sur place.';
+            else if (d.mission_status === 'completed') statusText = 'Mission terminée : position arrêtée.';
+            else if (washer) statusText = 'Position partagée ' + timeAgo(washer.updated_at) + '.';
+            else if (['accepted', 'en_route'].includes(d.mission_status)) statusText = 'Position non partagée pour le moment.';
+            else statusText = 'Le partage GPS devient disponible après acceptation de la mission.';
+            if (!dest && d.status !== 'cancelled' && ['pending', 'confirmed'].includes(d.status)) statusText += ' Adresse non localisée sur la carte.';
+            document.getElementById('mapStatus').textContent = statusText;
+            setTimeout(function() { if (mapState.map) mapState.map.invalidateSize(); }, 120);
+        }
+        function updateShareButton() {
+            var btn = document.getElementById('shareLocBtn');
+            if (!btn) return;
+            var id = mapState.missionId;
+            var m = missions.filter(function(x) { return x.id === id; })[0];
+            var sharing = shareState.watchId != null && shareState.missionId === id;
+            if (sharing) {
+                btn.innerHTML = '<i class="fas fa-stop"></i> Arrêter le partage';
+                btn.className = 'btn btn-neutral';
+                btn.disabled = false;
+                return;
+            }
+            btn.innerHTML = '<i class="fas fa-location-arrow"></i> Partager ma position';
+            btn.className = 'btn btn-primary';
+            var canShare = m && m.status !== 'cancelled' && ['accepted', 'en_route'].includes(m.mission_status);
+            btn.disabled = !canShare;
+            if (!canShare && m) {
+                btn.innerHTML = '<i class="fas fa-location-arrow"></i> Partage indisponible';
+            }
+        }
+        function approxMeters(a, b, c, d) {
+            var R = 6371000, toRad = Math.PI / 180;
+            var dLat = (c - a) * toRad, dLng = (d - b) * toRad;
+            var x = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a * toRad) * Math.cos(c * toRad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+            return 2 * R * Math.asin(Math.min(1, Math.sqrt(x)));
+        }
+        function startSharing(id) {
+            if (!('geolocation' in navigator)) { toast('GPS non disponible sur cet appareil.', 'error'); return; }
+            stopSharing(true);
+            shareState.missionId = id;
+            shareState.lastSentAt = 0;
+            shareState.lastPos = null;
+            document.getElementById('mapStatus').textContent = 'Recherche de votre position…';
+            shareState.watchId = navigator.geolocation.watchPosition(function(pos) {
+                if (shareState.missionId !== id) return;
+                var lat = pos.coords.latitude, lng = pos.coords.longitude;
+                var now = Date.now();
+                var dist = shareState.lastPos ? approxMeters(shareState.lastPos.lat, shareState.lastPos.lng, lat, lng) : Infinity;
+                if (shareState.lastSentAt && now - shareState.lastSentAt < 8000 && dist < 25) return;
+                shareState.lastSentAt = now;
+                shareState.lastPos = { lat: lat, lng: lng };
+                api('PATCH', '/api/washer/missions/' + id + '/location', { lat: lat, lng: lng }).then(function() {
+                    if (mapState.missionId === id && mapState.data) {
+                        mapState.data.washer = { lat: lat, lng: lng, updated_at: new Date().toISOString() };
+                        renderMap(false);
+                    }
+                }).catch(function(err) {
+                    if (/arriv|clôtur|arrêt/i.test(err.message || '')) {
+                        stopSharing();
+                    } else {
+                        toast(err.message || 'Position non envoyée.', 'error');
+                    }
+                });
+            }, function(err) {
+                stopSharing(true);
+                toast(err && err.code === 1 ? 'Accès au GPS refusé. Autorisez la localisation dans le navigateur.' : 'Position introuvable. Réessayez.', 'error');
+            }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
+            render();
+            updateShareButton();
+        }
+        function stopSharing(silent) {
+            if (shareState.watchId != null && navigator.geolocation) navigator.geolocation.clearWatch(shareState.watchId);
+            var wasSharing = shareState.watchId != null;
+            shareState.watchId = null;
+            shareState.missionId = null;
+            shareState.lastPos = null;
+            if (wasSharing && !silent) toast('Partage de position arrêté.', 'info');
+            updateShareButton();
+            if (wasSharing) render();
+        }
+        document.getElementById('shareLocBtn').addEventListener('click', function() {
+            var id = mapState.missionId;
+            if (!id) return;
+            if (shareState.watchId != null && shareState.missionId === id) {
+                stopSharing();
+            } else {
+                startSharing(id);
+            }
+        });
+        document.getElementById('copyTrackBtn').addEventListener('click', function() {
+            var m = missions.filter(function(x) { return x.id === mapState.missionId; })[0];
+            if (m && m.tracking_token) copyTracking(m.tracking_token);
+        });
+        document.getElementById('mapClose').addEventListener('click', closeMap);
+        document.getElementById('mapOverlay').addEventListener('click', function(e) {
+            if (e.target === this) closeMap();
+        });
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && document.getElementById('mapOverlay').classList.contains('open')) closeMap();
+        });
+        window.addEventListener('beforeunload', function() {
+            if (shareState.watchId != null && navigator.geolocation) navigator.geolocation.clearWatch(shareState.watchId);
         });
 
         // ── Démarrage ──

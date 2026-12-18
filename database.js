@@ -275,6 +275,36 @@ async function migrate() {
   await addColumnIfMissing('reservations', 'washer_id', 'INTEGER');
   await addColumnIfMissing('reservations', 'mission_status', 'TEXT');
   await addColumnIfMissing('sessions', 'role', "TEXT DEFAULT 'admin'");
+  await addColumnIfMissing('reservations', 'tracking_token', 'TEXT');
+  await addColumnIfMissing('reservations', 'dest_lat', 'REAL');
+  await addColumnIfMissing('reservations', 'dest_lng', 'REAL');
+  await addColumnIfMissing('reservations', 'washer_lat', 'REAL');
+  await addColumnIfMissing('reservations', 'washer_lng', 'REAL');
+  await addColumnIfMissing('reservations', 'washer_location_at', 'TEXT');
+  await migrateTrackingTokens();
+}
+
+// Jeton de suivi (lien sécurisé) pour les réservations créées avant son ajout
+async function migrateTrackingTokens() {
+  try {
+    const crypto = require('crypto');
+    let ids = [];
+    if (usingTurso()) {
+      const res = await client.execute({ sql: 'SELECT id FROM reservations WHERE tracking_token IS NULL' });
+      ids = res.rows.map(r => Number(r.id));
+    } else {
+      const res = db.exec('SELECT id FROM reservations WHERE tracking_token IS NULL');
+      ids = res.length ? res[0].values.map(v => v[0]) : [];
+    }
+    for (const id of ids) {
+      const token = crypto.randomBytes(24).toString('hex');
+      if (usingTurso()) await client.execute({ sql: 'UPDATE reservations SET tracking_token = ? WHERE id = ?', args: [token, id] });
+      else db.run('UPDATE reservations SET tracking_token = ? WHERE id = ?', [token, id]);
+    }
+    if (ids.length) console.log('✅ Migration : jeton de suivi ajouté à ' + ids.length + ' réservation(s)');
+  } catch (err) {
+    console.warn('⚠️  Migration jeton de suivi ignorée :', err.message);
+  }
 }
 
 async function migrateIndexes() {
@@ -293,6 +323,20 @@ async function migrateIndexes() {
     console.log('✅ Migration : index unique partiel sur reservations(date, time) créé');
   } catch (err) {
     console.warn('⚠️  Migration index unique partiel ignorée :', err.message);
+  }
+  // Index unique sur le jeton de suivi (lien client)
+  const tokenIndexSql = `CREATE UNIQUE INDEX IF NOT EXISTS idx_reservations_tracking_token
+    ON reservations(tracking_token) WHERE tracking_token IS NOT NULL`;
+  try {
+    if (usingTurso()) {
+      await client.execute({ sql: tokenIndexSql });
+    } else {
+      db.run(tokenIndexSql);
+      saveDatabase();
+    }
+    console.log('✅ Migration : index unique sur reservations(tracking_token) créé');
+  } catch (err) {
+    console.warn('⚠️  Migration index tracking_token ignorée :', err.message);
   }
 }
 
@@ -532,4 +576,4 @@ if (!usingTurso()) {
   process.on('SIGINT', () => { saveDatabase(); process.exit(); });
 }
 
-module.exports = { initDatabase, queryAll, queryOne, runSql, saveDatabase, migratePricingRows };
+module.exports = { initDatabase, queryAll, queryOne, runSql, saveDatabase, migratePricingRows, usingTurso };

@@ -619,6 +619,9 @@
             } else if (r.status === 'confirmed') {
                 html += '<button type="button" class="btn btn-sm btn-success" title="Marquer terminée" data-action="res-status" data-id="'+r.id+'" data-status="completed"><i class="fas fa-flag-checkered"></i></button>';
             }
+            if (full && r.tracking_token && r.status !== 'completed' && r.status !== 'cancelled') {
+                html += ' <button type="button" class="btn btn-sm btn-icon btn-neutral" title="Copier le lien de suivi client" data-action="copy-track" data-token="' + escAttr(r.tracking_token) + '"><i class="fas fa-link"></i></button>';
+            }
             html += '</td></tr>';
         });
         html += '</tbody></table>';
@@ -945,6 +948,7 @@
         else if (action === 'pricing-add') addPricing(btn.getAttribute('data-category'), btn);
         else if (action === 'washer-save') saveWasher(id, btn);
         else if (action === 'washer-del') delWasher(id);
+        else if (action === 'copy-track') copyTrackingLink(btn.getAttribute('data-token'));
     });
     document.addEventListener('change', function(e) {
         if (!e.target || !e.target.closest) return;
@@ -1030,6 +1034,30 @@
         }).catch(function() { toast('Erreur réseau.', 'error'); });
     });
     document.getElementById('reloadWashers').addEventListener('click', loadWashers);
+
+    function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+        return new Promise(function(resolve, reject) {
+            try {
+                var ta = document.createElement('textarea');
+                ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+                document.body.appendChild(ta); ta.select();
+                var ok = document.execCommand('copy');
+                document.body.removeChild(ta);
+                if (ok) resolve(); else reject(new Error('copy'));
+            } catch (e) { reject(e); }
+        });
+    }
+
+    function copyTrackingLink(token) {
+        if (!token) return;
+        var url = window.location.origin + '/suivi/' + token;
+        copyText(url).then(function() {
+            toast('Lien de suivi copié.', 'success');
+        }).catch(function() {
+            toast('Copie impossible. Lien : ' + url, 'error');
+        });
+    }
 
     function assignWasher(resId, value) {
         api('PATCH', '/api/reservations/' + resId, { washer_id: value ? Number(value) : null }).then(function(res) {

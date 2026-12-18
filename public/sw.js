@@ -6,7 +6,7 @@
  *  - /api/*, /admin/*, requêtes non-GET, requêtes cross-origin de données : JAMAIS
  *    mises en cache (réservations, admin, sessions, stats restent en direct)
  * ════════════════════════════════════════════════════════════ */
-var CACHE_NAME = 'cnh-static-v6';
+var CACHE_NAME = 'cnh-static-v7';
 var OFFLINE_URL = '/offline.html';
 
 // Assets pré-cachés au démarrage : uniquement du statique sans risque.
@@ -51,7 +51,7 @@ function isStaticAsset(request) {
   // Les ressources externes (polices Google, Font Awesome) ne sont jamais interceptées :
   // le navigateur les charge directement et garde son propre cache.
   if (url.origin !== self.location.origin) return false;
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/admin') || url.pathname.startsWith('/laveur')) return false; // données dynamiques + admin + espace laveur : jamais cachées
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/admin') || url.pathname.startsWith('/laveur') || url.pathname.startsWith('/suivi')) return false; // données dynamiques + admin + laveur + suivi : jamais cachées
   return /\.(png|jpg|jpeg|webp|svg|ico|css|js|woff2?|webmanifest)$/.test(url.pathname) ||
          url.pathname.startsWith('/icons/');
 }
@@ -76,7 +76,7 @@ function staleWhileRevalidate(request) {
 // Network-first avec repli offline pour les navigations (HTML).
 function networkFirstNavigation(request) {
   var url = new URL(request.url);
-  var skipCache = url.pathname.startsWith('/admin') || url.pathname.startsWith('/laveur');
+  var skipCache = url.pathname.startsWith('/admin') || url.pathname.startsWith('/laveur') || url.pathname.startsWith('/suivi');
   return fetch(request).then(function(response) {
     if (response && response.ok && !skipCache) {
       var copy = response.clone();

@@ -15,6 +15,7 @@
  *   - contacts : 36 mois apres derniere interaction (creation si pas de maj)
  *   - reservations : 36 mois apres date de reservation (sauf factures : 7 ans)
  *   - testimonials : suppression si demande client (flag) ou > 36 mois sans validation
+ *   - coordinates : coordonnees GPS des missions passees ou cloturees
  */
 
 const path = require('path');
@@ -46,7 +47,7 @@ function arg(name, def) {
 
 const DRY_RUN = !process.argv.includes('--execute');
 const RETENTION_MONTHS = Math.max(1, parseInt(arg('months', '36'), 10));
-const TABLES_ARG = arg('tables', 'contacts,reservations,testimonials');
+const TABLES_ARG = arg('tables', 'contacts,reservations,testimonials,coordinates');
 const TABLES = TABLES_ARG.split(',').map(t => t.trim()).filter(Boolean);
 
 const CUTOFF_DATE = new Date();
@@ -88,12 +89,34 @@ async function purgeReservations() {
   if (!DRY_RUN && rows.length) {
     for (const r of rows) {
       await runSql(
-        `UPDATE reservations SET name = 'Supprime', email = 'supprime@local', phone = '', address = '', city = '', postal_code = '', notes = '', extras = '', vehicle_plate = '', status = 'purged' WHERE id = ?`,
+        `UPDATE reservations SET name = 'Supprime', email = 'supprime@local', phone = '', address = '', city = '', postal_code = '', notes = '', extras = '', vehicle_plate = '', dest_lat = NULL, dest_lng = NULL, washer_lat = NULL, washer_lng = NULL, washer_location_at = NULL, status = 'purged' WHERE id = ?`,
         [r.id]
       );
     }
   }
   console.log(`  ${DRY_RUN ? '[DRY-RUN] ' : ''}${rows.length} reservation(s) ${DRY_RUN ? 'seraient purgées' : 'purgées'}`);
+  return rows.length;
+}
+
+// Coordonnées GPS : suivi de position et point de destination effacés dès que
+// la mission est passée (date antérieure) ou clôturée (terminée/annulée).
+async function purgeCoordinates() {
+  console.log('\nPurge coordonnees GPS (missions passees ou cloturees)...');
+  const rows = await queryAll(
+    `SELECT id FROM reservations
+     WHERE (dest_lat IS NOT NULL OR dest_lng IS NOT NULL OR washer_lat IS NOT NULL OR washer_lng IS NOT NULL OR washer_location_at IS NOT NULL)
+       AND (reservation_date < date('now') OR status IN ('completed','cancelled'))`
+  );
+  console.log(`  Trouve ${rows.length} reservation(s) avec coordonnees a purger`);
+  if (!DRY_RUN && rows.length) {
+    for (const r of rows) {
+      await runSql(
+        `UPDATE reservations SET dest_lat = NULL, dest_lng = NULL, washer_lat = NULL, washer_lng = NULL, washer_location_at = NULL WHERE id = ?`,
+        [r.id]
+      );
+    }
+  }
+  console.log(`  ${DRY_RUN ? '[DRY-RUN] ' : ''}${rows.length} reservation(s) ${DRY_RUN ? 'seraient purgées (coordonnées)' : 'purgées (coordonnées)'}`);
   return rows.length;
 }
 
@@ -132,6 +155,7 @@ async function main() {
   if (TABLES.includes('contacts')) total += await purgeContacts();
   if (TABLES.includes('reservations')) total += await purgeReservations();
   if (TABLES.includes('testimonials')) total += await purgeTestimonials();
+  if (TABLES.includes('coordinates')) total += await purgeCoordinates();
 
   console.log('\n═══════════════════════════════════════');
   console.log(`Total: ${total} enregistrement(s) ${DRY_RUN ? 'a purger' : 'purgés'}`);

@@ -41,7 +41,7 @@ app.use(helmet({
       scriptSrc: ["'self'", "'unsafe-inline'", "https://cdnjs.cloudflare.com", "https://cdn.jsdelivr.net"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://cdnjs.cloudflare.com"],
       fontSrc: ["'self'", "https://fonts.gstatic.com", "https://cdnjs.cloudflare.com"],
-      imgSrc: ["'self'", "data:"],
+      imgSrc: ["'self'", "data:", "https://tile.openstreetmap.org", "https://*.tile.openstreetmap.org", "https://cdnjs.cloudflare.com"],
       connectSrc: ["'self'"],
       frameSrc: ["'none'"],
       objectSrc: ["'none'"],
@@ -57,7 +57,7 @@ app.use(helmet({
 // En-têtes de sécurité complémentaires (Helmet 8 ne fournit plus Permissions-Policy)
 app.use((req, res, next) => {
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
-  if (req.path === '/admin' || req.path.startsWith('/admin/') || req.path === '/laveur' || req.path.startsWith('/laveur/')) {
+  if (req.path === '/admin' || req.path.startsWith('/admin/') || req.path === '/laveur' || req.path.startsWith('/laveur/') || req.path === '/suivi' || req.path.startsWith('/suivi/')) {
     res.setHeader('X-Robots-Tag', 'noindex');
   }
   next();
@@ -373,8 +373,9 @@ app.post('/api/reservations', publicPostLimiter, asyncHandler(async (req, res) =
     ? notesValue + ' [Horaire à convenir — prestation sur devis]'
     : (isQuoteService && !time ? 'Horaire à convenir — prestation sur devis' : notesValue);
   try {
-    const id = await runSql('INSERT INTO reservations (name, email, phone, vehicle_type, vehicle_plate, service, address, city, postal_code, reservation_date, reservation_time, notes, extras, price_total, vehicle_surcharge, consent_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime(\'now\'))',
-      [name, email, phone, vehicle_type, vehicle_plate || null, service, address, city, postal_code || null, date, timeValue, notesForDb, cleanExtras, priceTotal, vehicleSurcharge]);
+    const trackingToken = crypto.randomBytes(24).toString('hex');
+    const id = await runSql('INSERT INTO reservations (name, email, phone, vehicle_type, vehicle_plate, service, address, city, postal_code, reservation_date, reservation_time, notes, extras, price_total, vehicle_surcharge, tracking_token, consent_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime(\'now\'))',
+      [name, email, phone, vehicle_type, vehicle_plate || null, service, address, city, postal_code || null, date, timeValue, notesForDb, cleanExtras, priceTotal, vehicleSurcharge, trackingToken]);
     await runSql("INSERT INTO stats (type, value) VALUES ('reservation', 1)");
     // Send emails (non-blocking)
     const reservationData = { id, name, email, phone, vehicle_type, vehicle_plate: vehicle_plate || null, service, address, city, postal_code: postal_code || null, reservation_date: date, reservation_time: timeValue, notes: notesForDb, extras: cleanExtras, price_total: priceTotal, vehicle_surcharge: vehicleSurcharge };
@@ -468,12 +469,16 @@ app.patch('/api/reservations/:id', authMiddleware, asyncHandler(async (req, res)
   if ('status' in body) {
     if (!['pending', 'confirmed', 'completed', 'cancelled'].includes(body.status)) return res.status(400).json({ error: 'Statut invalide' });
     await runSql('UPDATE reservations SET status = ? WHERE id = ?', [body.status, id]);
+    if (body.status === 'completed' || body.status === 'cancelled') {
+      // Position live arrêtée dès que la mission est clôturée
+      await runSql('UPDATE reservations SET washer_lat = NULL, washer_lng = NULL, washer_location_at = NULL WHERE id = ?', [id]);
+    }
     touched = true;
   }
   if ('washer_id' in body) {
     const raw = body.washer_id;
     if (raw === null || raw === '' || raw === undefined) {
-      await runSql('UPDATE reservations SET washer_id = NULL, mission_status = NULL WHERE id = ?', [id]);
+      await runSql('UPDATE reservations SET washer_id = NULL, mission_status = NULL, washer_lat = NULL, washer_lng = NULL, washer_location_at = NULL WHERE id = ?', [id]);
     } else {
       const washerId = parseInt(raw, 10);
       if (!Number.isInteger(washerId) || String(raw).trim() === '') return res.status(400).json({ error: 'Laveur invalide' });
@@ -481,7 +486,11 @@ app.patch('/api/reservations/:id', authMiddleware, asyncHandler(async (req, res)
       if (!washer) return res.status(400).json({ error: 'Laveur introuvable ou inactif' });
       const sameWasher = Number(current.washer_id) === washerId;
       const nextStatus = sameWasher ? (current.mission_status || 'assigned') : 'assigned';
-      await runSql('UPDATE reservations SET washer_id = ?, mission_status = ? WHERE id = ?', [washerId, nextStatus, id]);
+      if (sameWasher) {
+        await runSql('UPDATE reservations SET washer_id = ?, mission_status = ? WHERE id = ?', [washerId, nextStatus, id]);
+      } else {
+        await runSql('UPDATE reservations SET washer_id = ?, mission_status = ?, washer_lat = NULL, washer_lng = NULL, washer_location_at = NULL WHERE id = ?', [washerId, nextStatus, id]);
+      }
     }
     touched = true;
   }
@@ -585,7 +594,7 @@ app.delete('/api/washers/:id', authMiddleware, asyncHandler(async (req, res) => 
   if (!Number.isInteger(id)) return res.status(400).json({ error: 'Identifiant invalide' });
   const washer = await queryOne('SELECT id FROM washers WHERE id = ?', [id]);
   if (!washer) return res.status(404).json({ error: 'Laveur introuvable' });
-  await runSql('UPDATE reservations SET washer_id = NULL, mission_status = NULL WHERE washer_id = ?', [id]);
+  await runSql('UPDATE reservations SET washer_id = NULL, mission_status = NULL, washer_lat = NULL, washer_lng = NULL, washer_location_at = NULL WHERE washer_id = ?', [id]);
   await runSql("DELETE FROM sessions WHERE admin_id = ? AND role = 'washer'", [id]);
   await runSql('DELETE FROM washers WHERE id = ?', [id]);
   res.json({ success: true });
@@ -609,7 +618,131 @@ app.patch('/api/washer/missions/:id', washerOnly, asyncHandler(async (req, res) 
     return res.status(400).json({ error: 'Statut de mission invalide' });
   }
   await runSql('UPDATE reservations SET mission_status = ? WHERE id = ? AND washer_id = ?', [missionStatus, id, req.user.id]);
+  // Arrêt du partage GPS au signal d'arrivée (et à la fin de mission)
+  if (missionStatus === 'arrived' || missionStatus === 'completed') {
+    await runSql('UPDATE reservations SET washer_lat = NULL, washer_lng = NULL, washer_location_at = NULL WHERE id = ? AND washer_id = ?', [id, req.user.id]);
+  }
   res.json({ success: true, mission_status: missionStatus });
+}));
+
+// ══════════════════════════════════════
+//  GPS & SUIVI CLIENT
+// ══════════════════════════════════════
+const TRACKING_TOKEN_RE = /^[a-f0-9]{48}$/;
+const TRACKING_LINK_MAX_AGE_MS = 10 * 60 * 1000; // position live valide 10 minutes
+
+function isActiveReservation(row) {
+  return row && (row.status === 'pending' || row.status === 'confirmed');
+}
+
+// Géocodage gratuit OpenStreetMap (Nominatim), résultat mis en cache dans la réservation
+async function geocodeDestination(row) {
+  if (row.dest_lat != null && row.dest_lng != null) {
+    const lat = Number(row.dest_lat), lng = Number(row.dest_lng);
+    if (Number.isFinite(lat) && Number.isFinite(lng)) return { lat, lng };
+  }
+  if (process.env.GEOCODING_DISABLED === '1') return null;
+  const query = [row.address, row.city, row.postal_code, 'Québec, Canada'].filter(Boolean).join(', ');
+  if (!query) return null;
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 4000);
+    const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=' + encodeURIComponent(query);
+    const resp = await fetch(url, {
+      headers: { 'User-Agent': 'CNHService/1.0 (https://cnhservices.ca)', 'Accept-Language': 'fr' },
+      signal: ctrl.signal
+    });
+    clearTimeout(timer);
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    if (!Array.isArray(data) || !data.length) return null;
+    const lat = Number(data[0].lat), lng = Number(data[0].lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+    await runSql('UPDATE reservations SET dest_lat = ?, dest_lng = ? WHERE id = ?', [lat, lng, row.id]);
+    row.dest_lat = lat; row.dest_lng = lng;
+    return { lat, lng };
+  } catch (err) {
+    return null;
+  }
+}
+
+// Position du laveur exposée au client : uniquement en route/acceptée et récente
+function publicWasherLocation(row) {
+  if (!['accepted', 'en_route'].includes(row.mission_status)) return null;
+  if (row.washer_lat == null || row.washer_lng == null || !row.washer_location_at) return null;
+  const lat = Number(row.washer_lat), lng = Number(row.washer_lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  const at = new Date(String(row.washer_location_at).replace(' ', 'T') + 'Z').getTime();
+  if (!Number.isFinite(at) || Date.now() - at > TRACKING_LINK_MAX_AGE_MS) return null;
+  return { lat, lng, updated_at: row.washer_location_at };
+}
+
+// Carte d'une mission pour le laveur (destination géocodée + sa position)
+app.get('/api/washer/missions/:id/map', washerOnly, asyncHandler(async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: 'Identifiant invalide' });
+  const row = await queryOne('SELECT * FROM reservations WHERE id = ? AND washer_id = ?', [id, req.user.id]);
+  if (!row) return res.status(404).json({ error: 'Mission introuvable' });
+  const active = isActiveReservation(row);
+  const destination = active ? await geocodeDestination(row) : null;
+  const location = active && ['accepted', 'en_route'].includes(row.mission_status) ? publicWasherLocation(row) : null;
+  res.json({
+    destination,
+    washer: location,
+    mission_status: row.mission_status,
+    status: row.status,
+    address: [row.address, row.city, row.postal_code].filter(Boolean).join(', '),
+    tracking_token: row.tracking_token,
+    server_time: new Date().toISOString()
+  });
+}));
+
+// Partage de position du laveur : autorisé après acceptation, arrêté à l'arrivée
+app.patch('/api/washer/missions/:id/location', washerOnly, asyncHandler(async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: 'Identifiant invalide' });
+  const mission = await queryOne('SELECT id, washer_id, status, mission_status FROM reservations WHERE id = ?', [id]);
+  if (!mission || Number(mission.washer_id) !== req.user.id) return res.status(404).json({ error: 'Mission introuvable' });
+  if (!['pending', 'confirmed'].includes(mission.status)) {
+    return res.status(409).json({ error: 'Mission clôturée : partage de position arrêté.' });
+  }
+  if (!['accepted', 'en_route'].includes(mission.mission_status)) {
+    return res.status(409).json({ error: mission.mission_status === 'arrived' ? 'Position arrêtée : arrivée signalée.' : 'Partage disponible après acceptation de la mission.' });
+  }
+  const lat = Number((req.body || {}).lat), lng = Number((req.body || {}).lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+    return res.status(400).json({ error: 'Coordonnées invalides' });
+  }
+  await runSql("UPDATE reservations SET washer_lat = ?, washer_lng = ?, washer_location_at = datetime('now') WHERE id = ? AND washer_id = ?", [lat, lng, id, req.user.id]);
+  res.json({ success: true });
+}));
+
+// Suivi client par lien sécurisé (jeton non devinable, aucune donnée personnelle superflue)
+app.get('/api/tracking/:token', asyncHandler(async (req, res) => {
+  const token = String(req.params.token || '');
+  if (!TRACKING_TOKEN_RE.test(token)) return res.status(404).json({ error: 'Lien de suivi invalide' });
+  const row = await queryOne(
+    'SELECT reservations.*, washers.name AS washer_name FROM reservations LEFT JOIN washers ON washers.id = reservations.washer_id WHERE reservations.tracking_token = ?',
+    [token]
+  );
+  if (!row) return res.status(404).json({ error: 'Lien de suivi invalide' });
+  const active = isActiveReservation(row);
+  // Après la mission (terminée/annulée), aucune coordonnée n'est renvoyée ni regéocodée.
+  const destination = active ? await geocodeDestination(row) : null;
+  const location = active ? publicWasherLocation(row) : null;
+  const missionStatus = row.status === 'cancelled' ? 'cancelled' : (row.mission_status || (row.washer_id ? 'assigned' : null));
+  res.json({
+    service: row.service,
+    date: row.reservation_date,
+    time: row.reservation_time === TIME_PENDING ? null : row.reservation_time,
+    status: row.status,
+    mission_status: missionStatus,
+    washer_name: row.washer_name || null,
+    address: row.address,
+    city: row.city,
+    destination,
+    washer: location
+  });
 }));
 
 // ══════════════════════════════════════
@@ -930,6 +1063,7 @@ app.get('/conditions', (req, res) => res.sendFile(path.join(__dirname, 'public',
 app.get('/reservation', (req, res) => res.sendFile(path.join(__dirname, 'public', 'reservation.html')));
 app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
 app.get('/laveur', (req, res) => res.sendFile(path.join(__dirname, 'public', 'laveur.html')));
+app.get('/suivi/:token', (req, res) => res.sendFile(path.join(__dirname, 'public', 'suivi.html')));
 app.get('/install', (req, res) => res.sendFile(path.join(__dirname, 'public', 'install.html')));
 app.get('/offline', (req, res) => res.sendFile(path.join(__dirname, 'public', 'offline.html')));
 
